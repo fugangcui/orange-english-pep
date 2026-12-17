@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   ArrowLeft,
+  Cloud,
   Download,
   Edit3,
   FastForward,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 import { getBookById, PEP_BOOKS } from '../data/books';
 import { ERROR_REASON_LABELS, type BookId, type ChildProfile, type ErrorReason, type StudyItem } from '../types';
+import type { CloudSyncConfig, CloudSyncStatus } from '../utils/cloudSync';
 import { computeRetentionAnalytics } from '../utils/srs';
 import { sound } from '../utils/sound';
 
@@ -30,6 +32,9 @@ interface ParentAnalyticsProps {
   onEditProfile: (id: string, name: string, avatar: string) => void;
   onDeleteProfile: (id: string) => void;
   onUpdateQuotas: (dailyLimit: number, dailyNewQuota: number) => void;
+  syncConfig: CloudSyncConfig | null;
+  syncStatus: CloudSyncStatus;
+  onOpenCloudSync: () => void;
   onExportBackup: () => void;
   onImportBackup: (jsonStr: string) => boolean;
   onPracticeErrors: (items: StudyItem[]) => void;
@@ -52,6 +57,9 @@ export const ParentAnalytics: React.FC<ParentAnalyticsProps> = ({
   onEditProfile,
   onDeleteProfile,
   onUpdateQuotas,
+  syncConfig,
+  syncStatus,
+  onOpenCloudSync,
   onExportBackup,
   onImportBackup,
   onPracticeErrors,
@@ -593,8 +601,39 @@ export const ParentAnalytics: React.FC<ParentAnalyticsProps> = ({
               </div>
             </div>
 
+            <div className="citrus-card p-5 space-y-3 bg-gradient-to-br from-[#FFFDF9] to-[#E8FBF2]">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-black text-lg text-[#2D2A32] flex items-center gap-1.5">
+                  <Cloud className="w-5 h-5 text-[#20AD77]" />
+                  <span>☁️ Cloudflare D1 云端实时同步</span>
+                </h3>
+                <span
+                  className={`text-[11px] font-black px-2.5 py-0.5 rounded-full ${
+                    syncConfig ? 'bg-[#D7F5E5] text-[#126142]' : 'bg-[#F3ECE1] text-[#7A7168]'
+                  }`}
+                >
+                  {syncConfig ? (syncStatus === 'synced' ? '🟢 已开启' : '🔄 同步中') : '未开启'}
+                </span>
+              </div>
+              <p className="text-xs font-bold text-[#5A5463]">
+                {syncConfig
+                  ? `当前同步码：${syncConfig.syncCode}（v${syncConfig.cloudVersion}）。孩子 iPad 和家长手机输入同一个同步码即可自动实时双向同步！`
+                  : '开启免费云端数据库同步后，孩子在 iPad 练完，家长在手机上直接看到最新记忆曲线和错词本，无需手动导出文件！'}
+              </p>
+              <button
+                onClick={() => {
+                  sound.pop();
+                  onOpenCloudSync();
+                }}
+                className="citrus-btn citrus-btn-mint px-4 py-2 rounded-xl font-black text-xs inline-flex items-center gap-1.5"
+              >
+                <Cloud className="w-4 h-4" />
+                <span>{syncConfig ? '管理云端同步码 / 立即同步' : '开启云端同步（支持多设备）'}</span>
+              </button>
+            </div>
+
             <div className="citrus-card p-5 space-y-3 bg-white">
-              <h3 className="font-black text-lg text-[#2D2A32]">💾 记忆曲线备份 & 手机/iPad 换机同步</h3>
+              <h3 className="font-black text-lg text-[#2D2A32]">💾 本地 JSON 手动备份（离线兜底）</h3>
               <p className="text-xs font-bold text-[#7A7168]">
                 所有进度安全保存在本机浏览器里；如需同步到 iPad 或另一台手机，点「导出备份」发到微信，再在另一台设备点「导入恢复」即可！
               </p>

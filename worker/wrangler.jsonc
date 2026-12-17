@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "meow-english-sync",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-01-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "meow-english-db",
+      "database_id": "058d3298-0a3d-4d62-abd5-42d7fb493578"
+    }
+  ]
+}

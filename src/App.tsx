@@ -1,7 +1,17 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getNextCatBuddy } from './data/cats';
 import { getAllItems, getItemsForScope } from './data/curriculumIndex';
 import type { BookId, ChildProfile, ErrorReason, ReviewRating, StudyItem } from './types';
+import {
+  loadSyncConfig,
+  mergePersistedStates,
+  normalizeSyncCodeInput,
+  pullCloudState,
+  pushWithSmartMerge,
+  saveSyncConfig,
+  type CloudSyncConfig,
+  type CloudSyncStatus
+} from './utils/cloudSync';
 import { englishSpeech } from './utils/englishSpeech';
 import { sound } from './utils/sound';
 import {
@@ -15,6 +25,7 @@ import {
 } from './utils/srs';
 import { createProfile, loadState, saveState, type PersistedState } from './utils/storage';
 import { CatCafeGallery } from './components/CatCafeGallery';
+import { CloudSyncModal } from './components/CloudSyncModal';
 import { GameAdventure } from './components/GameAdventure';
 import { HomeHub } from './components/HomeHub';
 import { InstallGuideModal } from './components/InstallGuideModal';
@@ -52,18 +63,222 @@ export const App: React.FC = () => {
   const [state, setState] = useState<PersistedState>(() => loadState());
   const [route, setRoute] = useState<AppRoute>({ name: 'home' });
   const [showInstall, setShowInstall] = useState(false);
+  const [showCloudSync, setShowCloudSync] = useState(false);
   const [switcherTab, setSwitcherTab] = useState<null | 'textbook' | 'profiles'>(null);
   const [dayOffset, setDayOffset] = useState(0); // Parent preview toggle for verifying tomorrow's Ebbinghaus curve!
 
+  // Cloudflare D1 local-first cloud sync state
+  const [syncConfig, setSyncConfig] = useState<CloudSyncConfig | null>(() => loadSyncConfig());
+  const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>(() => (loadSyncConfig() ? 'synced' : 'disconnected'));
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const stateRef = useRef<PersistedState>(state);
+  const syncConfigRef = useRef<CloudSyncConfig | null>(syncConfig);
+  const skipNextPushRef = useRef<boolean>(true); // Skip initial mount push until after first pull
+  const pushTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+
+  useEffect(() => {
+    syncConfigRef.current = syncConfig;
+    saveSyncConfig(syncConfig);
+  }, [syncConfig]);
+
   const today = useMemo(() => addDays(getTodayStr(), dayOffset), [dayOffset]);
   const activeProfile = state.profiles.find((p) => p.id === state.activeProfileId) ?? state.profiles[0];
+
+  const runCloudPullAndMerge = useCallback(async (cfg: CloudSyncConfig) => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setSyncStatus('offline');
+      return;
+    }
+    setSyncStatus('syncing');
+    setSyncError(null);
+    try {
+      const pulled = await pullCloudState(cfg.syncCode);
+      if (pulled.exists && pulled.state) {
+        const merged = mergePersistedStates(stateRef.current, pulled.state, 'remote');
+        const nextCfg: CloudSyncConfig = {
+          syncCode: cfg.syncCode,
+          cloudVersion: pulled.version,
+          lastSyncedAt: pulled.updatedAt ?? new Date().toISOString()
+        };
+        skipNextPushRef.current = true;
+        setState(merged);
+        setSyncConfig(nextCfg);
+        setSyncStatus('synced');
+      } else {
+        // Cloud has no record yet for this code: upload local state cleanly
+        const res = await pushWithSmartMerge(cfg.syncCode, stateRef.current, 0);
+        setSyncConfig({
+          syncCode: cfg.syncCode,
+          cloudVersion: res.version,
+          lastSyncedAt: res.updatedAt
+        });
+        setSyncStatus('synced');
+      }
+    } catch (e) {
+      setSyncStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error');
+      setSyncError(e instanceof Error ? e.message : '云端拉取失败');
+    }
+  }, []);
+
+  const runCloudPush = useCallback(async (cfg: CloudSyncConfig, currentState: PersistedState) => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setSyncStatus('offline');
+      return;
+    }
+    setSyncStatus('syncing');
+    setSyncError(null);
+    try {
+      const res = await pushWithSmartMerge(cfg.syncCode, currentState, cfg.cloudVersion);
+      if (res.merged) {
+        skipNextPushRef.current = true;
+        setState(res.state);
+      }
+      setSyncConfig({
+        syncCode: cfg.syncCode,
+        cloudVersion: res.version,
+        lastSyncedAt: res.updatedAt
+      });
+      setSyncStatus('synced');
+    } catch (e) {
+      setSyncStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error');
+      setSyncError(e instanceof Error ? e.message : '云端保存失败');
+    }
+  }, []);
+
+  // Auto-pull on mount, when tab regains focus, or when device reconnects online
+  useEffect(() => {
+    if (syncConfigRef.current) {
+      void runCloudPullAndMerge(syncConfigRef.current);
+    }
+    const onOnline = () => {
+      if (syncConfigRef.current) void runCloudPullAndMerge(syncConfigRef.current);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && syncConfigRef.current) {
+        void runCloudPullAndMerge(syncConfigRef.current);
+      }
+    };
+    window.addEventListener('online', onOnline);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [runCloudPullAndMerge]);
 
   useEffect(() => {
     sound.enabled = state.settings.soundEnabled;
     englishSpeech.accent = state.settings.accent;
     englishSpeech.speed = state.settings.speechSpeed;
     saveState(state);
-  }, [state]);
+
+    // Debounced auto-push whenever local state changes while cloud sync is active
+    if (skipNextPushRef.current) {
+      skipNextPushRef.current = false;
+      return;
+    }
+    const cfg = syncConfigRef.current;
+    if (!cfg) return;
+
+    if (pushTimerRef.current) window.clearTimeout(pushTimerRef.current);
+    pushTimerRef.current = window.setTimeout(() => {
+      if (syncConfigRef.current) {
+        void runCloudPush(syncConfigRef.current, stateRef.current);
+      }
+    }, 1200);
+
+    return () => {
+      if (pushTimerRef.current) window.clearTimeout(pushTimerRef.current);
+    };
+  }, [state, runCloudPush]);
+
+  const handleCreateCloudSync = async (code: string) => {
+    const cleaned = normalizeSyncCodeInput(code);
+    setSyncStatus('syncing');
+    setSyncError(null);
+    const res = await pushWithSmartMerge(cleaned, stateRef.current, 0);
+    if (res.merged) {
+      skipNextPushRef.current = true;
+      setState(res.state);
+    }
+    setSyncConfig({
+      syncCode: cleaned,
+      cloudVersion: res.version,
+      lastSyncedAt: res.updatedAt
+    });
+    setSyncStatus('synced');
+  };
+
+  const handleJoinCloudSync = async (code: string): Promise<{ createdNew: boolean }> => {
+    const cleaned = normalizeSyncCodeInput(code);
+    setSyncStatus('syncing');
+    setSyncError(null);
+    const pulled = await pullCloudState(cleaned);
+    if (pulled.exists && pulled.state) {
+      const merged = mergePersistedStates(stateRef.current, pulled.state, 'remote');
+      // Push merged state back if local device had extra data not on cloud yet
+      const pushed = await pushWithSmartMerge(cleaned, merged, pulled.version);
+      skipNextPushRef.current = true;
+      setState(pushed.state);
+      setSyncConfig({
+        syncCode: cleaned,
+        cloudVersion: pushed.version,
+        lastSyncedAt: pushed.updatedAt
+      });
+      setSyncStatus('synced');
+      return { createdNew: false };
+    } else {
+      const pushed = await pushWithSmartMerge(cleaned, stateRef.current, 0);
+      setSyncConfig({
+        syncCode: cleaned,
+        cloudVersion: pushed.version,
+        lastSyncedAt: pushed.updatedAt
+      });
+      setSyncStatus('synced');
+      return { createdNew: true };
+    }
+  };
+
+  const handleManualCloudSync = async () => {
+    const cfg = syncConfigRef.current;
+    if (!cfg) return;
+    setSyncStatus('syncing');
+    setSyncError(null);
+    try {
+      const pulled = await pullCloudState(cfg.syncCode);
+      if (pulled.exists && pulled.state) {
+        const prefer = pulled.version > cfg.cloudVersion ? 'remote' : 'local';
+        const merged = mergePersistedStates(stateRef.current, pulled.state, prefer);
+        const pushed = await pushWithSmartMerge(cfg.syncCode, merged, pulled.version);
+        skipNextPushRef.current = true;
+        setState(pushed.state);
+        setSyncConfig({
+          syncCode: cfg.syncCode,
+          cloudVersion: pushed.version,
+          lastSyncedAt: pushed.updatedAt
+        });
+        setSyncStatus('synced');
+      } else {
+        await runCloudPush(cfg, stateRef.current);
+      }
+    } catch (e) {
+      setSyncStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error');
+      const msg = e instanceof Error ? e.message : '同步失败，请稍后重试';
+      setSyncError(msg);
+      throw e;
+    }
+  };
+
+  const handleDisconnectCloudSync = () => {
+    if (pushTimerRef.current) window.clearTimeout(pushTimerRef.current);
+    setSyncConfig(null);
+    setSyncStatus('disconnected');
+    setSyncError(null);
+  };
 
   const allItems = useMemo(() => getAllItems(activeProfile.customItems), [activeProfile.customItems]);
   const activeScopeItems = useMemo(
@@ -250,11 +465,13 @@ export const App: React.FC = () => {
         profileCount={state.profiles.length}
         settings={state.settings}
         showHomeBtn={route.name !== 'home'}
+        syncStatus={syncStatus}
         onGoHome={() => {
           englishSpeech.stop();
           setRoute({ name: 'home' });
         }}
         onOpenSwitcher={(tab) => setSwitcherTab(tab)}
+        onOpenCloudSync={() => setShowCloudSync(true)}
         onToggleAccent={() =>
           setState((prev) => ({
             ...prev,
@@ -422,6 +639,9 @@ export const App: React.FC = () => {
             onUpdateQuotas={(dailyLimit, dailyNewQuota) =>
               updateProfile((p) => ({ ...p, dailyLimit, dailyNewQuota }))
             }
+            syncConfig={syncConfig}
+            syncStatus={syncStatus}
+            onOpenCloudSync={() => setShowCloudSync(true)}
             onExportBackup={handleExportBackup}
             onImportBackup={handleImportBackup}
             onPracticeErrors={(list) => {
@@ -445,6 +665,19 @@ export const App: React.FC = () => {
       )}
 
       {showInstall && <InstallGuideModal onClose={() => setShowInstall(false)} />}
+
+      {showCloudSync && (
+        <CloudSyncModal
+          config={syncConfig}
+          status={syncStatus}
+          errorMessage={syncError}
+          onCreateAndBind={handleCreateCloudSync}
+          onJoinExisting={handleJoinCloudSync}
+          onSyncNow={handleManualCloudSync}
+          onDisconnect={handleDisconnectCloudSync}
+          onClose={() => setShowCloudSync(false)}
+        />
+      )}
 
       {switcherTab && (
         <ProfileTextbookModal

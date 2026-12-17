@@ -1,8 +1,9 @@
 import React from 'react';
-import { BookOpen, ChevronDown, Home, Smartphone, Sparkles, Turtle, Volume2, VolumeX } from 'lucide-react';
+import { BookOpen, ChevronDown, Cloud, CloudOff, Home, RefreshCw, Smartphone, Sparkles, Turtle, Volume2, VolumeX } from 'lucide-react';
 import { getBookById } from '../data/books';
 import { getCatBuddyById } from '../data/cats';
 import type { AppSettings, ChildProfile } from '../types';
+import type { CloudSyncStatus } from '../utils/cloudSync';
 import { sound } from '../utils/sound';
 
 interface TopNavProps {
@@ -10,8 +11,10 @@ interface TopNavProps {
   profileCount: number;
   settings: AppSettings;
   showHomeBtn: boolean;
+  syncStatus: CloudSyncStatus;
   onGoHome: () => void;
   onOpenSwitcher: (tab: 'textbook' | 'profiles') => void;
+  onOpenCloudSync: () => void;
   onToggleAccent: () => void;
   onToggleSpeed: () => void;
   onToggleSound: () => void;
@@ -24,8 +27,10 @@ export const TopNav: React.FC<TopNavProps> = ({
   profileCount,
   settings,
   showHomeBtn,
+  syncStatus,
   onGoHome,
   onOpenSwitcher,
+  onOpenCloudSync,
   onToggleAccent,
   onToggleSpeed,
   onToggleSound,
@@ -146,6 +151,50 @@ export const TopNav: React.FC<TopNavProps> = ({
             ) : (
               <VolumeX className="w-4 h-4 text-[#9A8F83]" />
             )}
+          </button>
+
+          {/* 云端同步状态按钮 */}
+          <button
+            onClick={() => {
+              sound.pop();
+              onOpenCloudSync();
+            }}
+            className={`citrus-btn p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl font-black text-xs inline-flex items-center gap-1 ${
+              syncStatus === 'synced'
+                ? 'bg-[#E6F9F1] border-2 border-[#7EDAB7] text-[#127A55]'
+                : syncStatus === 'syncing'
+                  ? 'bg-[#EAF4FF] border-2 border-[#9CC8FA] text-[#1D5F96]'
+                  : syncStatus === 'offline' || syncStatus === 'error'
+                    ? 'bg-[#FFF3D1] border-2 border-[#F5C656] text-[#9A5B00]'
+                    : 'citrus-btn-cream'
+            }`}
+            aria-label="云端同步"
+            title={
+              syncStatus === 'synced'
+                ? '已开启 Cloudflare 云端实时同步'
+                : syncStatus === 'syncing'
+                  ? '正在同步到云端…'
+                  : syncStatus === 'offline' || syncStatus === 'error'
+                    ? '云端同步待重试（点此查看）'
+                    : '开启手机 & iPad 云端同步'
+            }
+          >
+            {syncStatus === 'syncing' ? (
+              <RefreshCw className="w-4 h-4 animate-spin" />
+            ) : syncStatus === 'offline' || syncStatus === 'error' ? (
+              <CloudOff className="w-4 h-4" />
+            ) : (
+              <Cloud className="w-4 h-4" />
+            )}
+            <span className="hidden lg:inline">
+              {syncStatus === 'synced'
+                ? '已云同步'
+                : syncStatus === 'syncing'
+                  ? '同步中'
+                  : syncStatus === 'offline' || syncStatus === 'error'
+                    ? '待同步'
+                    : '云同步'}
+            </span>
           </button>
 
           {/* 装到手机/iPad */}
