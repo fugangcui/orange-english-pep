@@ -11,6 +11,7 @@ interface TouchAlphaPadProps {
   onChange: (next: string) => void;
   onSubmit: () => void;
   allowSpace?: boolean;
+  extraKeys?: string[];
   disabled?: boolean;
   placeholderMask?: string;
 }
@@ -20,6 +21,7 @@ export const TouchAlphaPad: React.FC<TouchAlphaPadProps> = ({
   onChange,
   onSubmit,
   allowSpace = false,
+  extraKeys = [],
   disabled = false,
   placeholderMask
 }) => {
@@ -140,6 +142,19 @@ export const TouchAlphaPad: React.FC<TouchAlphaPadProps> = ({
             <RotateCcw className="w-4 h-4" />
             <span>清空</span>
           </button>
+
+          {extraKeys.map((ek) => (
+            <button
+              key={ek}
+              type="button"
+              disabled={disabled}
+              onClick={() => pushChar(ek)}
+              className="citrus-btn bg-white border-2 border-[#EAD9C3] shadow-[0_3px_0_#DFC8AA] h-11 px-3.5 rounded-xl font-black text-lg text-[#2D2A32]"
+              title={`输入符号 ${ek}`}
+            >
+              {ek}
+            </button>
+          ))}
 
           {allowSpace && (
             <button

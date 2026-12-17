@@ -82,6 +82,7 @@ export interface UnitInfo {
 export interface BookInfo {
   id: Exclude<BookId, 'CUSTOM'>;
   series: TextbookSeries;
+  edition: string;
   grade: 1 | 2 | 3 | 4 | 5 | 6;
   semester: '上册' | '下册';
   label: string;

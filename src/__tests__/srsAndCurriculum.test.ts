@@ -135,10 +135,17 @@ describe('Orange English PEP - Phonics Analyzer & Textbook Data Integrity', () =
     expect(guessErrorReason('He likes apples.', 'He like apples.', 'sentence')).toBe('third-person');
   });
 
-  it('validates all 12 textbook books (1A-2B Starter + 3A-6B PEP), unique IDs, phonics tips, and valid chunks', () => {
+  it('validates all 12 textbook books (1A-2B Starter + 3A-4B New 2024-2026 PEP + 5A-6B PEP), unique IDs, phonics tips, and valid chunks', () => {
     expect(PEP_BOOKS).toHaveLength(12);
-    expect(BUILTIN_PEP_ITEMS.length).toBeGreaterThan(210);
+    expect(BUILTIN_PEP_ITEMS.length).toBeGreaterThan(550);
     expect(PHONICS_RULES.length).toBeGreaterThanOrEqual(15);
+
+    // Verify 2024 New Edition 3A full coverage
+    const items3A = BUILTIN_PEP_ITEMS.filter((i) => i.bookId === '3A');
+    expect(items3A.length).toBeGreaterThanOrEqual(190);
+    for (let u = 1; u <= 6; u++) {
+      expect(items3A.filter((i) => i.unitNumber === u).length).toBeGreaterThanOrEqual(25);
+    }
 
     const ids = new Set<string>();
     for (const book of PEP_BOOKS) {

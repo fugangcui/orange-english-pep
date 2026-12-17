@@ -448,6 +448,10 @@ export const GameAdventure: React.FC<GameAdventureProps> = ({
                 }}
                 onSubmit={submitSpelling}
                 allowSpace={current.kind !== 'word'}
+                extraKeys={[
+                  ...(current.english.includes("'") ? ["'"] : []),
+                  ...(current.english.includes('-') ? ['-'] : [])
+                ]}
                 disabled={resultState === 'correct'}
                 placeholderMask={skeletonMask}
               />

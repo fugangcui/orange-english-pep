@@ -5,6 +5,7 @@ export const PEP_BOOKS: BookInfo[] = [
   {
     id: '1A',
     series: '人教版新起点（一年级起点）',
+    edition: '新起点',
     grade: 1,
     semester: '上册',
     label: '一年级上册',
@@ -23,6 +24,7 @@ export const PEP_BOOKS: BookInfo[] = [
   {
     id: '1B',
     series: '人教版新起点（一年级起点）',
+    edition: '新起点',
     grade: 1,
     semester: '下册',
     label: '一年级下册',
@@ -41,6 +43,7 @@ export const PEP_BOOKS: BookInfo[] = [
   {
     id: '2A',
     series: '人教版新起点（一年级起点）',
+    edition: '新起点',
     grade: 2,
     semester: '上册',
     label: '二年级上册',
@@ -59,6 +62,7 @@ export const PEP_BOOKS: BookInfo[] = [
   {
     id: '2B',
     series: '人教版新起点（一年级起点）',
+    edition: '新起点',
     grade: 2,
     semester: '下册',
     label: '二年级下册',
@@ -75,10 +79,11 @@ export const PEP_BOOKS: BookInfo[] = [
     ]
   },
 
-  // ===== 人教版 PEP（三年级起点 · 3上 ~ 6下） =====
+  // ===== 人教版 PEP（三年级起点 · 3上~4下 2024–2026 新教材 + 5上~6下经典版） =====
   {
     id: '3A',
     series: '人教版 PEP（三年级起点）',
+    edition: '2024新教材',
     grade: 3,
     semester: '上册',
     label: '三年级上册',
@@ -86,17 +91,18 @@ export const PEP_BOOKS: BookInfo[] = [
     color: '#FF832B',
     bgGradient: 'from-[#FFF2E4] to-[#FFE0C2]',
     units: [
-      { bookId: '3A', unitNumber: 1, titleEn: 'Hello & Friends', titleCn: '文具与交朋友', emoji: '✏️' },
-      { bookId: '3A', unitNumber: 2, titleEn: 'Colours', titleCn: '多彩的颜色', emoji: '🎨' },
-      { bookId: '3A', unitNumber: 3, titleEn: 'Look at me!', titleCn: '身体部位', emoji: '👀' },
-      { bookId: '3A', unitNumber: 4, titleEn: 'We love animals', titleCn: '奇妙的动物', emoji: '🐼' },
-      { bookId: '3A', unitNumber: 5, titleEn: 'Let’s eat!', titleCn: '食物与饮料', emoji: '🍰' },
-      { bookId: '3A', unitNumber: 6, titleEn: 'Happy birthday!', titleCn: '数字与生日', emoji: '🎂' }
+      { bookId: '3A', unitNumber: 1, titleEn: 'Making friends', titleCn: '交朋友与五官', emoji: '🤝' },
+      { bookId: '3A', unitNumber: 2, titleEn: 'Different families', titleCn: '不同的家庭', emoji: '👨‍👩‍👧' },
+      { bookId: '3A', unitNumber: 3, titleEn: 'Our animal friends', titleCn: '我们的动物朋友', emoji: '🐼' },
+      { bookId: '3A', unitNumber: 4, titleEn: 'Plants around us', titleCn: '身边的植物', emoji: '🌱' },
+      { bookId: '3A', unitNumber: 5, titleEn: 'The colourful world', titleCn: '多彩的世界', emoji: '🎨' },
+      { bookId: '3A', unitNumber: 6, titleEn: 'Useful numbers', titleCn: '有用的数字', emoji: '🔢' }
     ]
   },
   {
     id: '3B',
     series: '人教版 PEP（三年级起点）',
+    edition: '2025新教材',
     grade: 3,
     semester: '下册',
     label: '三年级下册',
@@ -104,17 +110,18 @@ export const PEP_BOOKS: BookInfo[] = [
     color: '#24B47E',
     bgGradient: 'from-[#E8FBF2] to-[#CBF4E2]',
     units: [
-      { bookId: '3B', unitNumber: 1, titleEn: 'Welcome back!', titleCn: '国家与校园人物', emoji: '🌍' },
-      { bookId: '3B', unitNumber: 2, titleEn: 'My family', titleCn: '我的家人', emoji: '👨‍👩‍👧' },
-      { bookId: '3B', unitNumber: 3, titleEn: 'At the zoo', titleCn: '动物外貌特征', emoji: '🦒' },
-      { bookId: '3B', unitNumber: 4, titleEn: 'Where is my car?', titleCn: '方位与玩具', emoji: '🚗' },
-      { bookId: '3B', unitNumber: 5, titleEn: 'Do you like pears?', titleCn: '美味水果', emoji: '🍓' },
-      { bookId: '3B', unitNumber: 6, titleEn: 'How many?', titleCn: '数字 11~20', emoji: '🔢' }
+      { bookId: '3B', unitNumber: 1, titleEn: 'Meeting new people', titleCn: '结识新朋友', emoji: '🌍' },
+      { bookId: '3B', unitNumber: 2, titleEn: 'Expressing yourself', titleCn: '表达你自己', emoji: '💝' },
+      { bookId: '3B', unitNumber: 3, titleEn: 'Learning better', titleCn: '学会更好学习', emoji: '✏️' },
+      { bookId: '3B', unitNumber: 4, titleEn: 'Healthy food', titleCn: '健康饮食', emoji: '🥗' },
+      { bookId: '3B', unitNumber: 5, titleEn: 'Old toys', titleCn: '旧玩具与方位', emoji: '🧸' },
+      { bookId: '3B', unitNumber: 6, titleEn: 'Numbers in life', titleCn: '生活中的数字', emoji: '💰' }
     ]
   },
   {
     id: '4A',
     series: '人教版 PEP（三年级起点）',
+    edition: '2025新教材',
     grade: 4,
     semester: '上册',
     label: '四年级上册',
@@ -122,17 +129,18 @@ export const PEP_BOOKS: BookInfo[] = [
     color: '#4A90E2',
     bgGradient: 'from-[#EAF4FF] to-[#D1E8FF]',
     units: [
-      { bookId: '4A', unitNumber: 1, titleEn: 'My classroom', titleCn: '教室设施与清洁', emoji: '🏫' },
-      { bookId: '4A', unitNumber: 2, titleEn: 'My schoolbag', titleCn: '书包与课本', emoji: '🎒' },
-      { bookId: '4A', unitNumber: 3, titleEn: 'My friends', titleCn: '朋友性格与外貌', emoji: '🤝' },
-      { bookId: '4A', unitNumber: 4, titleEn: 'My home', titleCn: '家居与房间', emoji: '🏡' },
-      { bookId: '4A', unitNumber: 5, titleEn: 'Dinner’s ready', titleCn: '美食与餐具', emoji: '🍜' },
-      { bookId: '4A', unitNumber: 6, titleEn: 'Meet my family!', titleCn: '亲戚与职业', emoji: '👩‍⚕️' }
+      { bookId: '4A', unitNumber: 1, titleEn: 'Helping at home', titleCn: '在家帮忙与职业', emoji: '🧹' },
+      { bookId: '4A', unitNumber: 2, titleEn: 'My friends', titleCn: '朋友外貌与性格', emoji: '🤝' },
+      { bookId: '4A', unitNumber: 3, titleEn: 'Places we live in', titleCn: '居住环境与设施', emoji: '🏡' },
+      { bookId: '4A', unitNumber: 4, titleEn: 'Helping in the community', titleCn: '社区志愿与职业', emoji: '🚒' },
+      { bookId: '4A', unitNumber: 5, titleEn: 'The weather and us', titleCn: '天气与生活', emoji: '⛅' },
+      { bookId: '4A', unitNumber: 6, titleEn: 'Changing for the seasons', titleCn: '四季与穿衣', emoji: '🧥' }
     ]
   },
   {
     id: '4B',
     series: '人教版 PEP（三年级起点）',
+    edition: '2026新教材',
     grade: 4,
     semester: '下册',
     label: '四年级下册',
@@ -140,17 +148,18 @@ export const PEP_BOOKS: BookInfo[] = [
     color: '#F59E0B',
     bgGradient: 'from-[#FFF8E1] to-[#FFE7A3]',
     units: [
-      { bookId: '4B', unitNumber: 1, titleEn: 'My school', titleCn: '校园场馆与楼层', emoji: '📚' },
-      { bookId: '4B', unitNumber: 2, titleEn: 'What time is it?', titleCn: '时间与日常作息', emoji: '⏰' },
-      { bookId: '4B', unitNumber: 3, titleEn: 'Weather', titleCn: '天气与冷暖', emoji: '⛅' },
-      { bookId: '4B', unitNumber: 4, titleEn: 'At the farm', titleCn: '农场蔬菜与动物', emoji: '🍅' },
-      { bookId: '4B', unitNumber: 5, titleEn: 'My clothes', titleCn: '服装与穿戴', emoji: '👗' },
-      { bookId: '4B', unitNumber: 6, titleEn: 'Shopping', titleCn: '购物与价格评价', emoji: '🛍️' }
+      { bookId: '4B', unitNumber: 1, titleEn: 'Class rules', titleCn: '班级规则与教室', emoji: '🏫' },
+      { bookId: '4B', unitNumber: 2, titleEn: 'Family rules', titleCn: '家庭规则与房间', emoji: '🏠' },
+      { bookId: '4B', unitNumber: 3, titleEn: 'Time for school', titleCn: '时间与校园作息', emoji: '⏰' },
+      { bookId: '4B', unitNumber: 4, titleEn: 'Going shopping', titleCn: '衣物与购物选择', emoji: '🛍️' },
+      { bookId: '4B', unitNumber: 5, titleEn: 'Farms and us', titleCn: '农场动物与蔬菜', emoji: '🐄' },
+      { bookId: '4B', unitNumber: 6, titleEn: 'From farm to table', titleCn: '从农场到餐桌', emoji: '🌾' }
     ]
   },
   {
     id: '5A',
     series: '人教版 PEP（三年级起点）',
+    edition: '经典版',
     grade: 5,
     semester: '上册',
     label: '五年级上册',
@@ -169,6 +178,7 @@ export const PEP_BOOKS: BookInfo[] = [
   {
     id: '5B',
     series: '人教版 PEP（三年级起点）',
+    edition: '经典版',
     grade: 5,
     semester: '下册',
     label: '五年级下册',
@@ -187,6 +197,7 @@ export const PEP_BOOKS: BookInfo[] = [
   {
     id: '6A',
     series: '人教版 PEP（三年级起点）',
+    edition: '经典版',
     grade: 6,
     semester: '上册',
     label: '六年级上册',
@@ -205,6 +216,7 @@ export const PEP_BOOKS: BookInfo[] = [
   {
     id: '6B',
     series: '人教版 PEP（三年级起点）',
+    edition: '经典版',
     grade: 6,
     semester: '下册',
     label: '六年级下册',
@@ -223,5 +235,5 @@ export const PEP_BOOKS: BookInfo[] = [
 ];
 
 export function getBookById(id: BookId): BookInfo {
-  return PEP_BOOKS.find((b) => b.id === id) ?? PEP_BOOKS.find((b) => b.id === '4B')!;
+  return PEP_BOOKS.find((b) => b.id === id) ?? PEP_BOOKS.find((b) => b.id === '3A')!;
 }

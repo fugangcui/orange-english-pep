@@ -194,7 +194,7 @@ export const ProfileTextbookModal: React.FC<ProfileTextbookModalProps> = ({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <div className="font-black text-sm text-[#2D2A32]">
-                  📘 人教版 PEP（三年级起点）
+                  📘 人教版 PEP（三年级起点 · 3–4年级已升级 2024–2026 新教材）
                 </div>
                 <span className="text-[11px] font-bold text-[#8A7E72] bg-[#F5ECDF] px-2 py-0.5 rounded-full">
                   3~6 年级 · 8 册
@@ -215,7 +215,20 @@ export const ProfileTextbookModal: React.FC<ProfileTextbookModalProps> = ({
                       }`}
                     >
                       <div>
-                        <div className="font-black text-sm">{book.shortLabel}</div>
+                        <div className="font-black text-sm flex items-center gap-1">
+                          <span>{book.shortLabel}</span>
+                          <span
+                            className={`text-[9px] px-1.5 py-0.5 rounded-full font-black ${
+                              isSel
+                                ? 'bg-white/25 text-white'
+                                : book.edition.includes('新教材')
+                                  ? 'bg-[#FFE8D1] text-[#C24D00]'
+                                  : 'bg-[#EFE6D8] text-[#7A7168]'
+                            }`}
+                          >
+                            {book.edition}
+                          </span>
+                        </div>
                         <div className={`text-[11px] font-bold ${isSel ? 'text-white/90' : 'text-[#8A7E72]'}`}>
                           {book.label}
                         </div>

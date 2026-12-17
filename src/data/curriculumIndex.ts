@@ -1,13 +1,15 @@
 import type { BookId, StudyItem } from '../types';
 import { PEP_GRADE_1_2 } from './pepGrade12';
-import { PEP_GRADE_3 } from './pepGrade3';
+import { PEP_GRADE_3A } from './pepGrade3A';
+import { PEP_GRADE_3B } from './pepGrade3B';
 import { PEP_GRADE_4 } from './pepGrade4';
 import { PEP_GRADE_5 } from './pepGrade5';
 import { PEP_GRADE_6 } from './pepGrade6';
 
 export const BUILTIN_PEP_ITEMS: StudyItem[] = [
   ...PEP_GRADE_1_2,
-  ...PEP_GRADE_3,
+  ...PEP_GRADE_3A,
+  ...PEP_GRADE_3B,
   ...PEP_GRADE_4,
   ...PEP_GRADE_5,
   ...PEP_GRADE_6

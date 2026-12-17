@@ -322,8 +322,13 @@ export const TextbookLibrary: React.FC<TextbookLibraryProps> = ({
           </div>
 
           {selectedUnit > 0 && (
-            <div className="px-1 text-sm font-black text-[#6E563B]">
-              {unitInfo.emoji} {bookInfo.label} Unit {unitInfo.unitNumber}: {unitInfo.titleEn}（{unitInfo.titleCn}）
+            <div className="px-1 text-sm font-black text-[#6E563B] flex flex-wrap items-center gap-2">
+              <span>
+                {unitInfo.emoji} {bookInfo.label} Unit {unitInfo.unitNumber}: {unitInfo.titleEn}（{unitInfo.titleCn}）
+              </span>
+              <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#FFF0DB] text-[#C24D00]">
+                {bookInfo.edition}
+              </span>
             </div>
           )}
 

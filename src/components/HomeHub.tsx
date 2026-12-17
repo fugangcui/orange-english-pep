@@ -284,6 +284,9 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           <div>
             <h2 className="font-black text-lg text-[#2D2A32]">
               📚 当前同步教材：{activeBook.series} · {activeBook.label}
+              <span className="ml-2 text-xs px-2 py-0.5 rounded-full bg-[#FFF0DB] text-[#C24D00] align-middle">
+                {activeBook.edition}
+              </span>
             </h2>
             <p className="text-xs font-bold text-[#7A7168]">
               支持人教版 1~6 年级全 12 册（新起点 1–2 年级 + PEP 3–6 年级）；切换后历史错词仍会按记忆曲线持续复习！
@@ -330,7 +333,9 @@ export const HomeHub: React.FC<HomeHubProps> = ({
 
         {/* 系列 2：人教版 PEP（3上~6下） */}
         <div className="space-y-1.5">
-          <div className="text-[11px] font-black text-[#8A7E72]">📘 人教版 PEP（三年级起点 · 3~6年级）</div>
+          <div className="text-[11px] font-black text-[#8A7E72]">
+            📘 人教版 PEP（三年级起点 · 3上~4下已同步 2024–2026 新教材）
+          </div>
           <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
             {pepBooks.map((book) => {
               const isSel = book.id === profile.activeBookId;
@@ -347,7 +352,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                 >
                   <div>{book.shortLabel}</div>
                   <div className={`text-[10px] font-bold ${isSel ? 'text-white/90' : 'text-[#8A7E72]'}`}>
-                    {book.grade}年级
+                    {book.edition}
                   </div>
                 </button>
               );

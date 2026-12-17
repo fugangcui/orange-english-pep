@@ -19,7 +19,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 export function createProfile(
   name = '橙汁',
   avatar = '🍊',
-  activeBookId: Exclude<BookId, 'CUSTOM'> = '4B'
+  activeBookId: Exclude<BookId, 'CUSTOM'> = '3A'
 ): ChildProfile {
   return {
     id: `kid-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
