@@ -1,0 +1,384 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { getAllItems, getItemsForScope } from './data/curriculumIndex';
+import type { BookId, ChildProfile, ErrorReason, ReviewRating, StudyItem } from './types';
+import { englishSpeech } from './utils/englishSpeech';
+import { sound } from './utils/sound';
+import {
+  addDays,
+  applyReviewRating,
+  build7DayForecast,
+  buildDailyPlan,
+  computeRetentionAnalytics,
+  createInitialProgress,
+  getTodayStr
+} from './utils/srs';
+import { createProfile, loadState, saveState, type PersistedState } from './utils/storage';
+import { GameAdventure } from './components/GameAdventure';
+import { HomeHub } from './components/HomeHub';
+import { InstallGuideModal } from './components/InstallGuideModal';
+import { MobileBottomNav, type NavTab } from './components/MobileBottomNav';
+import { OrchardGallery } from './components/OrchardGallery';
+import { ParentAnalytics } from './components/ParentAnalytics';
+import { ParentDictationMode } from './components/ParentDictationMode';
+import { TextbookLibrary } from './components/TextbookLibrary';
+import { TopNav } from './components/TopNav';
+
+type AppRoute =
+  | { name: 'home' }
+  | { name: 'game'; title: string; items: StudyItem[]; key: number }
+  | { name: 'dictation'; items: StudyItem[]; key: number }
+  | { name: 'library'; tab: 'books' | 'phonics' | 'custom' }
+  | { name: 'orchard' }
+  | { name: 'analytics' };
+
+function evaluateUnlockedBadges(profile: ChildProfile, today: string): string[] {
+  const set = new Set(profile.unlockedBadges);
+  const analytics = computeRetentionAnalytics(profile.progress, today);
+  if (analytics.totalLearned >= 5) set.add('badge-first-session');
+  if (analytics.masteredCount >= 15) set.add('badge-phonics-master');
+  if (analytics.conqueredErrorsCount >= 3) set.add('badge-error-slayer');
+  if (profile.completedDates.length >= 3) set.add('badge-streak-3');
+  if (profile.completedDates.length >= 7) set.add('badge-streak-7');
+  if (profile.stars >= 50) set.add('badge-star-50');
+  if (profile.customItems.length > 0 || Object.values(profile.progress).some((p) => p.starred)) {
+    set.add('badge-custom-pro');
+  }
+  return Array.from(set);
+}
+
+export const App: React.FC = () => {
+  const [state, setState] = useState<PersistedState>(() => loadState());
+  const [route, setRoute] = useState<AppRoute>({ name: 'home' });
+  const [showInstall, setShowInstall] = useState(false);
+  const [dayOffset, setDayOffset] = useState(0); // Parent preview toggle for verifying tomorrow's Ebbinghaus curve!
+
+  const today = useMemo(() => addDays(getTodayStr(), dayOffset), [dayOffset]);
+  const activeProfile = state.profiles.find((p) => p.id === state.activeProfileId) ?? state.profiles[0];
+
+  useEffect(() => {
+    sound.enabled = state.settings.soundEnabled;
+    englishSpeech.accent = state.settings.accent;
+    englishSpeech.speed = state.settings.speechSpeed;
+    saveState(state);
+  }, [state]);
+
+  const allItems = useMemo(() => getAllItems(activeProfile.customItems), [activeProfile.customItems]);
+  const activeScopeItems = useMemo(
+    () => getItemsForScope(allItems, activeProfile.activeBookId, activeProfile.activeUnitNumber),
+    [allItems, activeProfile.activeBookId, activeProfile.activeUnitNumber]
+  );
+
+  const dailyPlan = useMemo(
+    () =>
+      buildDailyPlan(
+        allItems,
+        activeScopeItems,
+        activeProfile.progress,
+        today,
+        activeProfile.dailyLimit,
+        activeProfile.dailyNewQuota
+      ),
+    [allItems, activeScopeItems, activeProfile.progress, today, activeProfile.dailyLimit, activeProfile.dailyNewQuota]
+  );
+
+  const forecast = useMemo(
+    () => build7DayForecast(allItems, activeProfile.progress, today),
+    [allItems, activeProfile.progress, today]
+  );
+
+  const unfamiliarItems = useMemo(
+    () => allItems.filter((it) => activeProfile.progress[it.id]?.status === 'unfamiliar'),
+    [allItems, activeProfile.progress]
+  );
+
+  const updateProfile = (updater: (p: ChildProfile) => ChildProfile) => {
+    setState((prev) => ({
+      ...prev,
+      profiles: prev.profiles.map((p) => {
+        if (p.id !== prev.activeProfileId) return p;
+        const next = updater(p);
+        return {
+          ...next,
+          unlockedBadges: evaluateUnlockedBadges(next, today)
+        };
+      })
+    }));
+  };
+
+  const handleRateItem = (
+    item: StudyItem,
+    rating: ReviewRating,
+    options?: { errorReason?: ErrorReason; wrongInput?: string; usedHints?: boolean }
+  ) => {
+    updateProfile((p) => {
+      const nextRec = applyReviewRating(p.progress[item.id], item.id, rating, today, options);
+      return {
+        ...p,
+        progress: {
+          ...p.progress,
+          [item.id]: nextRec
+        }
+      };
+    });
+  };
+
+  const handleToggleStar = (itemId: string) => {
+    updateProfile((p) => {
+      const prev = p.progress[itemId] ?? createInitialProgress(itemId, today);
+      return {
+        ...p,
+        progress: {
+          ...p.progress,
+          [itemId]: { ...prev, starred: !prev.starred }
+        }
+      };
+    });
+  };
+
+  const handleCompleteSession = (earnedStars: number) => {
+    updateProfile((p) => {
+      const dates = p.completedDates.includes(today) ? p.completedDates : [...p.completedDates, today];
+      return {
+        ...p,
+        stars: p.stars + earnedStars,
+        lastActiveDate: today,
+        completedDates: dates
+      };
+    });
+  };
+
+  const handleExportBackup = () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `orange-english-backup-${today}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportBackup = (jsonStr: string): boolean => {
+    try {
+      const parsed = JSON.parse(jsonStr) as PersistedState;
+      if (!parsed || !Array.isArray(parsed.profiles) || parsed.profiles.length === 0) return false;
+      setState(parsed);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const navigateTab = (tab: NavTab) => {
+    if (tab === 'home') setRoute({ name: 'home' });
+    else if (tab === 'dictation') {
+      const list = dailyPlan.allQueue.length > 0 ? dailyPlan.allQueue : activeScopeItems.slice(0, 10);
+      setRoute({ name: 'dictation', items: list, key: Date.now() });
+    } else if (tab === 'library') setRoute({ name: 'library', tab: 'books' });
+    else if (tab === 'orchard') setRoute({ name: 'orchard' });
+    else setRoute({ name: 'analytics' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const isFocusMode = route.name === 'game';
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <TopNav
+        profile={activeProfile}
+        settings={state.settings}
+        showHomeBtn={route.name !== 'home'}
+        onGoHome={() => {
+          englishSpeech.stop();
+          setRoute({ name: 'home' });
+        }}
+        onToggleAccent={() =>
+          setState((prev) => ({
+            ...prev,
+            settings: { ...prev.settings, accent: prev.settings.accent === 'en-US' ? 'en-GB' : 'en-US' }
+          }))
+        }
+        onToggleSpeed={() =>
+          setState((prev) => ({
+            ...prev,
+            settings: { ...prev.settings, speechSpeed: prev.settings.speechSpeed === 'normal' ? 'slow' : 'normal' }
+          }))
+        }
+        onToggleSound={() =>
+          setState((prev) => ({
+            ...prev,
+            settings: { ...prev.settings, soundEnabled: !prev.settings.soundEnabled }
+          }))
+        }
+        onOpenInstall={() => setShowInstall(true)}
+        onOpenAnalytics={() => setRoute({ name: 'analytics' })}
+      />
+
+      <main className={`flex-1 ${isFocusMode ? 'pb-10' : 'pb-24 md:pb-12'}`}>
+        {route.name === 'home' && (
+          <HomeHub
+            profile={activeProfile}
+            plan={dailyPlan}
+            forecast={forecast}
+            totalUnfamiliar={unfamiliarItems.length}
+            onChangeBook={(bookId: Exclude<BookId, 'CUSTOM'>) =>
+              updateProfile((p) => ({ ...p, activeBookId: bookId, activeUnitNumber: 0 }))
+            }
+            onChangeUnit={(unitNum: number) => updateProfile((p) => ({ ...p, activeUnitNumber: unitNum }))}
+            onStartGameDaily={() => {
+              setRoute({
+                name: 'game',
+                title: '今日艾宾浩斯拼读闯关',
+                items: dailyPlan.allQueue,
+                key: Date.now()
+              });
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onStartParentDictation={() => {
+              setRoute({ name: 'dictation', items: dailyPlan.allQueue, key: Date.now() });
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onStartErrorRescue={() => {
+              setRoute({
+                name: 'game',
+                title: '顽固错词攻坚战',
+                items: unfamiliarItems.slice(0, 10),
+                key: Date.now()
+              });
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenLibrary={(tab = 'books') => {
+              setRoute({ name: 'library', tab });
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenOrchard={() => {
+              setRoute({ name: 'orchard' });
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenAnalytics={() => {
+              setRoute({ name: 'analytics' });
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        )}
+
+        {route.name === 'game' && (
+          <GameAdventure
+            key={route.key}
+            title={route.title}
+            items={route.items}
+            progressMap={activeProfile.progress}
+            autoPlayAudio={state.settings.autoPlayAudio}
+            onRateItem={handleRateItem}
+            onFinishSession={handleCompleteSession}
+            onExit={() => setRoute({ name: 'home' })}
+          />
+        )}
+
+        {route.name === 'dictation' && (
+          <ParentDictationMode
+            key={route.key}
+            childName={activeProfile.name}
+            items={route.items}
+            progressMap={activeProfile.progress}
+            today={today}
+            onRateItem={handleRateItem}
+            onToggleStar={handleToggleStar}
+            onCompleteSession={handleCompleteSession}
+            onExit={() => setRoute({ name: 'home' })}
+          />
+        )}
+
+        {route.name === 'library' && (
+          <TextbookLibrary
+            key={route.tab}
+            initialTab={route.tab}
+            activeBookId={activeProfile.activeBookId}
+            allItems={allItems}
+            customItems={activeProfile.customItems}
+            progressMap={activeProfile.progress}
+            onToggleStar={handleToggleStar}
+            onAddCustomItems={(items) =>
+              updateProfile((p) => {
+                const nextProg = { ...p.progress };
+                for (const it of items) {
+                  nextProg[it.id] = { ...createInitialProgress(it.id, today), starred: true };
+                }
+                return {
+                  ...p,
+                  customItems: [...items, ...p.customItems],
+                  progress: nextProg
+                };
+              })
+            }
+            onDeleteCustomItem={(id) =>
+              updateProfile((p) => ({
+                ...p,
+                customItems: p.customItems.filter((x) => x.id !== id)
+              }))
+            }
+            onPracticeList={(title, list, mode) => {
+              if (mode === 'game') {
+                setRoute({ name: 'game', title, items: list, key: Date.now() });
+              } else {
+                setRoute({ name: 'dictation', items: list, key: Date.now() });
+              }
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onBack={() => setRoute({ name: 'home' })}
+          />
+        )}
+
+        {route.name === 'orchard' && (
+          <OrchardGallery profile={activeProfile} onBack={() => setRoute({ name: 'home' })} />
+        )}
+
+        {route.name === 'analytics' && (
+          <ParentAnalytics
+            profiles={state.profiles}
+            activeProfile={activeProfile}
+            allItems={allItems}
+            dailyItems={dailyPlan.allQueue.length > 0 ? dailyPlan.allQueue : activeScopeItems.slice(0, 10)}
+            today={today}
+            dayOffset={dayOffset}
+            onSimulateNextDay={() => setDayOffset((d) => d + 1)}
+            onResetSimulatedDay={() => setDayOffset(0)}
+            onSwitchProfile={(id) => setState((prev) => ({ ...prev, activeProfileId: id }))}
+            onAddProfile={(name, avatar) => {
+              const created = createProfile(name, avatar, activeProfile.activeBookId);
+              setState((prev) => ({
+                ...prev,
+                profiles: [...prev.profiles, created],
+                activeProfileId: created.id
+              }));
+            }}
+            onUpdateQuotas={(dailyLimit, dailyNewQuota) =>
+              updateProfile((p) => ({ ...p, dailyLimit, dailyNewQuota }))
+            }
+            onExportBackup={handleExportBackup}
+            onImportBackup={handleImportBackup}
+            onPracticeErrors={(list) => {
+              setRoute({ name: 'game', title: '顽固错词专项消灭战', items: list, key: Date.now() });
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onBack={() => setRoute({ name: 'home' })}
+          />
+        )}
+      </main>
+
+      <footer className="no-print hidden md:block text-center py-4 text-xs font-bold text-[#9C9184] border-t border-[#F1E5D4] bg-[#FFFBF4]/80">
+        🍊 橙汁英语乐园 · 人教版 PEP 小学英语 3~6 年级自然拼读与艾宾浩斯记忆曲线伴学
+      </footer>
+
+      {route.name !== 'game' && (
+        <MobileBottomNav
+          active={route.name}
+          onNavigate={navigateTab}
+        />
+      )}
+
+      {showInstall && <InstallGuideModal onClose={() => setShowInstall(false)} />}
+    </div>
+  );
+};
+
+export default App;

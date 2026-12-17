@@ -1,0 +1,304 @@
+import React from 'react';
+import {
+  Award,
+  BarChart3,
+  BookOpen,
+  Calendar,
+  ClipboardCheck,
+  Flame,
+  Gamepad2,
+  Headphones,
+  Sparkles
+} from 'lucide-react';
+import { getBookById, PEP_BOOKS } from '../data/books';
+import type { BookId, ChildProfile, DailyPlan } from '../types';
+import { sound } from '../utils/sound';
+import { OrangeMascot } from './OrangeMascot';
+
+interface HomeHubProps {
+  profile: ChildProfile;
+  plan: DailyPlan;
+  forecast: { date: string; dayLabel: string; count: number; errorCount: number }[];
+  totalUnfamiliar: number;
+  onChangeBook: (bookId: Exclude<BookId, 'CUSTOM'>) => void;
+  onChangeUnit: (unitNum: number) => void;
+  onStartGameDaily: () => void;
+  onStartParentDictation: () => void;
+  onStartErrorRescue: () => void;
+  onOpenLibrary: (tab?: 'books' | 'phonics' | 'custom') => void;
+  onOpenOrchard: () => void;
+  onOpenAnalytics: () => void;
+}
+
+export const HomeHub: React.FC<HomeHubProps> = ({
+  profile,
+  plan,
+  forecast,
+  totalUnfamiliar,
+  onChangeBook,
+  onChangeUnit,
+  onStartGameDaily,
+  onStartParentDictation,
+  onStartErrorRescue,
+  onOpenLibrary,
+  onOpenOrchard,
+  onOpenAnalytics
+}) => {
+  const activeBook = getBookById(profile.activeBookId);
+  const doneToday = profile.completedDates.includes(plan.today);
+
+  return (
+    <div className="max-w-6xl mx-auto px-3 sm:px-5 py-5 space-y-6">
+      {/* 顶部小橘宝欢迎 + 艾宾浩斯今日任务卡 */}
+      <section className="citrus-card p-5 sm:p-6 bg-gradient-to-br from-[#FFFDF8] via-[#FFF4E0] to-[#FFE7C4] space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <OrangeMascot
+            mood={doneToday ? 'cheer' : plan.retryErrors.length > 0 ? 'listening' : 'happy'}
+            size={88}
+            message={
+              plan.allQueue.length === 0
+                ? `耶！${profile.name}今天记忆曲线里的词句全都打卡完毕啦！可以去「词库与自然拼读」提前探索新单元，或者去果园看看新徽章！`
+                : `嗨，${profile.name}！小橘宝已经按记忆曲线排好今天的 ${plan.allQueue.length} 项轻量任务（约 ${plan.estimatedMinutes} 分钟），先消灭错词，再轻松记新词！`
+            }
+          />
+
+          {/* 两大核心开始按钮（孩子自玩游戏 vs 家长听写陪练） */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5 shrink-0 min-w-[240px]">
+            <button
+              onClick={() => {
+                sound.pop();
+                onStartGameDaily();
+              }}
+              disabled={plan.allQueue.length === 0}
+              className="citrus-btn citrus-btn-orange px-5 py-3.5 rounded-2xl font-black text-base flex items-center justify-center gap-2 disabled:opacity-45"
+            >
+              <Gamepad2 className="w-5 h-5" />
+              <span>孩子自玩：今日拼读闯关</span>
+            </button>
+
+            <button
+              onClick={() => {
+                sound.pop();
+                onStartParentDictation();
+              }}
+              disabled={plan.allQueue.length === 0}
+              className="citrus-btn citrus-btn-mint px-5 py-3.5 rounded-2xl font-black text-base flex items-center justify-center gap-2 disabled:opacity-45"
+            >
+              <ClipboardCheck className="w-5 h-5" />
+              <span>家长陪练：纸笔听写打卡</span>
+            </button>
+          </div>
+        </div>
+
+        {/* 今日任务三项构成（对应截图第四点每日清单！） */}
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+          <div className="rounded-2xl bg-white/92 border-2 border-[#FFD4D8] p-3 sm:p-4 text-center">
+            <div className="text-xs font-black text-[#C93040]">🔥 错词抢救</div>
+            <div className="text-2xl sm:text-3xl font-black text-[#E03B4B] mt-0.5">{plan.retryErrors.length}</div>
+            <div className="text-[11px] font-bold text-[#9A686E]">最高优先级</div>
+          </div>
+          <div className="rounded-2xl bg-white/92 border-2 border-[#F6DFA0] p-3 sm:p-4 text-center">
+            <div className="text-xs font-black text-[#9C6400]">⏰ 到期复习</div>
+            <div className="text-2xl sm:text-3xl font-black text-[#D98200] mt-0.5">{plan.dueReviews.length}</div>
+            <div className="text-[11px] font-bold text-[#8A7148]">曲线刚刚到期</div>
+          </div>
+          <div className="rounded-2xl bg-white/92 border-2 border-[#B8EBCD] p-3 sm:p-4 text-center">
+            <div className="text-xs font-black text-[#127A55]">🌱 今日新学</div>
+            <div className="text-2xl sm:text-3xl font-black text-[#20AD77] mt-0.5">{plan.newItems.length}</div>
+            <div className="text-[11px] font-bold text-[#4C7A68]">
+              {activeBook.shortLabel} {profile.activeUnitNumber > 0 ? `U${profile.activeUnitNumber}` : '全册'}
+            </div>
+          </div>
+        </div>
+
+        {/* 动态减负贴心提醒 */}
+        {plan.wasThrottled && plan.throttleMessage && (
+          <div className="rounded-2xl bg-[#FFFDF8] border-2 border-[#F5C656] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#7A4B00] flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-[#F59E0B] shrink-0" />
+            <span>🛡️ 动态减负保护已生效：{plan.throttleMessage}</span>
+          </div>
+        )}
+      </section>
+
+      {/* 快捷功能四宫格（桌面/平板显示，手机端同样清晰易点） */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <button
+          onClick={() => {
+            sound.pop();
+            onOpenLibrary('phonics');
+          }}
+          className="citrus-card p-4 text-left bg-gradient-to-br from-[#F3EEFF] to-[#E5DAFF] hover:-translate-y-0.5 transition-all"
+        >
+          <div className="w-11 h-11 rounded-2xl bg-white/90 flex items-center justify-center mb-2 shadow-sm">
+            <Headphones className="w-6 h-6 text-[#7D5FD4]" />
+          </div>
+          <div className="font-black text-base text-[#3F297A]">自然拼读魔法墙</div>
+          <div className="text-xs font-bold text-[#6B5A99] mt-0.5">18组核心字母发音规律</div>
+        </button>
+
+        <button
+          onClick={() => {
+            sound.pop();
+            onOpenLibrary('custom');
+          }}
+          className="citrus-card p-4 text-left bg-gradient-to-br from-[#EAF4FF] to-[#D6E9FF] hover:-translate-y-0.5 transition-all"
+        >
+          <div className="w-11 h-11 rounded-2xl bg-white/90 flex items-center justify-center mb-2 shadow-sm">
+            <BookOpen className="w-6 h-6 text-[#3B88DF]" />
+          </div>
+          <div className="font-black text-base text-[#1C4D87]">导入老师作业词</div>
+          <div className="text-xs font-bold text-[#4D6E94] mt-0.5">粘贴即拆音节进记忆曲线</div>
+        </button>
+
+        <button
+          onClick={() => {
+            sound.pop();
+            if (totalUnfamiliar > 0) onStartErrorRescue();
+            else onOpenAnalytics();
+          }}
+          className="citrus-card p-4 text-left bg-gradient-to-br from-[#FFF0F2] to-[#FFD9DF] hover:-translate-y-0.5 transition-all"
+        >
+          <div className="w-11 h-11 rounded-2xl bg-white/90 flex items-center justify-center mb-2 shadow-sm">
+            <Flame className="w-6 h-6 text-[#E03B4B]" />
+          </div>
+          <div className="font-black text-base text-[#991D29]">
+            顽固错词攻坚 ({totalUnfamiliar})
+          </div>
+          <div className="text-xs font-bold text-[#9E525A] mt-0.5">
+            {totalUnfamiliar > 0 ? '专练红灯不熟词句' : '太棒啦！暂无红灯错词'}
+          </div>
+        </button>
+
+        <button
+          onClick={() => {
+            sound.pop();
+            onOpenAnalytics();
+          }}
+          className="citrus-card p-4 text-left bg-gradient-to-br from-[#E8FBF2] to-[#CCF4E2] hover:-translate-y-0.5 transition-all"
+        >
+          <div className="w-11 h-11 rounded-2xl bg-white/90 flex items-center justify-center mb-2 shadow-sm">
+            <BarChart3 className="w-6 h-6 text-[#20AD77]" />
+          </div>
+          <div className="font-black text-base text-[#126142]">家长学情 & 听写单</div>
+          <div className="text-xs font-bold text-[#467A65] mt-0.5">7日留存 · 错因分析 · 打印</div>
+        </button>
+      </section>
+
+      {/* 艾宾浩斯未来 7 天记忆曲线日历 */}
+      <section className="citrus-card p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-black text-lg text-[#2D2A32] flex items-center gap-2">
+            <Calendar className="w-5 h-5 text-[#FF832B]" />
+            <span>📈 艾宾浩斯未来 7 天复习曲线预报</span>
+          </h2>
+          <span className="text-xs font-bold text-[#8A7E72]">
+            红灯明天必测 · 黄灯2天 · 绿灯4→7→14→30天
+          </span>
+        </div>
+
+        <div className="grid grid-cols-7 gap-1.5 sm:gap-2.5">
+          {forecast.map((day, idx) => (
+            <div
+              key={day.date}
+              className={`rounded-2xl border-2 p-2 sm:p-3 text-center transition-all ${
+                idx === 0
+                  ? 'bg-[#FFF3E0] border-[#FF9B42]'
+                  : day.count > 0
+                    ? 'bg-[#FFFDF8] border-[#EAD9C3]'
+                    : 'bg-[#FAF6F0] border-transparent opacity-70'
+              }`}
+            >
+              <div className={`text-[11px] sm:text-xs font-black ${idx === 0 ? 'text-[#D4560A]' : 'text-[#6E6358]'}`}>
+                {day.dayLabel}
+              </div>
+              <div className="text-lg sm:text-2xl font-black text-[#2D2A32] mt-1">{day.count}</div>
+              <div className="text-[10px] font-bold text-[#8A7E72]">待复习</div>
+              {day.errorCount > 0 && (
+                <div className="mt-1 inline-block px-1.5 py-0.5 rounded-full bg-[#FFE4E6] text-[#C93040] text-[10px] font-black">
+                  🔴{day.errorCount}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 当前同步教材切换（人教版 PEP 3上~6下 8 册秒切） */}
+      <section className="citrus-card p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-black text-lg text-[#2D2A32]">📚 当前同步教材：人教版 PEP（三年级起点）</h2>
+            <p className="text-xs font-bold text-[#7A7168]">
+              切换年级与单元后，每日新学任务会自动跟着学校进度走；历史错词不受影响持续复习！
+            </p>
+          </div>
+          <button
+            onClick={() => {
+              sound.click();
+              onOpenOrchard();
+            }}
+            className="citrus-btn citrus-btn-honey px-3.5 py-1.5 rounded-xl font-black text-xs inline-flex items-center gap-1"
+          >
+            <Award className="w-4 h-4" />
+            <span>果园徽章 ({profile.unlockedBadges.length})</span>
+          </button>
+        </div>
+
+        {/* 8 册横排/网格切换 */}
+        <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
+          {PEP_BOOKS.map((book) => {
+            const isSel = book.id === profile.activeBookId;
+            return (
+              <button
+                key={book.id}
+                onClick={() => {
+                  sound.pop();
+                  onChangeBook(book.id);
+                }}
+                className={`citrus-btn py-2.5 px-2 rounded-2xl font-black text-xs sm:text-sm text-center transition-all ${
+                  isSel
+                    ? 'citrus-btn-orange scale-[1.03]'
+                    : 'citrus-btn-cream hover:bg-[#FFF0DB]'
+                }`}
+              >
+                <div>{book.shortLabel}</div>
+                <div className={`text-[10px] font-bold ${isSel ? 'text-white/90' : 'text-[#8A7E72]'}`}>
+                  {book.grade}年级
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 当前册的 6 个单元快捷筛选 */}
+        <div className="flex flex-wrap gap-2 pt-1">
+          <button
+            onClick={() => {
+              sound.click();
+              onChangeUnit(0);
+            }}
+            className={`citrus-btn px-3 py-1.5 rounded-xl font-black text-xs ${
+              profile.activeUnitNumber === 0 ? 'citrus-btn-mint' : 'citrus-btn-cream'
+            }`}
+          >
+            全部单元 ({activeBook.label})
+          </button>
+          {activeBook.units.map((u) => (
+            <button
+              key={u.unitNumber}
+              onClick={() => {
+                sound.click();
+                onChangeUnit(u.unitNumber);
+              }}
+              className={`citrus-btn px-3 py-1.5 rounded-xl font-black text-xs ${
+                profile.activeUnitNumber === u.unitNumber ? 'citrus-btn-mint' : 'citrus-btn-cream'
+              }`}
+            >
+              {u.emoji} U{u.unitNumber} {u.titleCn}
+            </button>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+};

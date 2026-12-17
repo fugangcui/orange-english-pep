@@ -1,0 +1,180 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --paper-bg: #FFFBF4;
+    --ink-main: #2D2A32;
+    --ink-soft: #635D6B;
+    --tangerine: #FF832B;
+    --citrus-mint: #24B47E;
+    --honey: #FFB703;
+    --berry-sky: #4A90E2;
+    --grape: #8B6CE3;
+  }
+
+  body {
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", ui-rounded, system-ui, -apple-system, sans-serif;
+    background-color: var(--paper-bg);
+    background-image:
+      radial-gradient(circle at 10% 15%, rgba(255, 169, 77, 0.14) 0, transparent 30%),
+      radial-gradient(circle at 90% 12%, rgba(36, 180, 126, 0.10) 0, transparent 26%),
+      radial-gradient(circle at 50% 92%, rgba(255, 183, 3, 0.10) 0, transparent 32%);
+    background-attachment: fixed;
+    color: var(--ink-main);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    overscroll-behavior-y: none;
+    overflow-x: hidden;
+  }
+
+  input, select, textarea {
+    font-size: 16px;
+  }
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@layer components {
+  .citrus-card {
+    background-color: #ffffff;
+    border: 2.5px solid #f2e4cf;
+    border-radius: 1.5rem;
+    box-shadow: 0 6px 0 #eddac1, 0 12px 24px rgba(158, 102, 42, 0.08);
+  }
+
+  .citrus-card-soft {
+    background-color: #fffdf8;
+    border: 2px solid #f3e6d3;
+    border-radius: 1.25rem;
+    box-shadow: 0 4px 0 #efe0ca;
+  }
+
+  .citrus-btn {
+    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    user-select: none;
+    touch-action: manipulation;
+  }
+
+  .citrus-btn:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.16) !important;
+  }
+
+  .citrus-btn-orange {
+    background: linear-gradient(180deg, #ff9d4d 0%, #ff7a22 100%);
+    color: #fff;
+    box-shadow: 0 5px 0 #d4560a;
+  }
+
+  .citrus-btn-mint {
+    background: linear-gradient(180deg, #35cb92 0%, #20ad77 100%);
+    color: #fff;
+    box-shadow: 0 5px 0 #147a53;
+  }
+
+  .citrus-btn-honey {
+    background: linear-gradient(180deg, #ffd147 0%, #f5a600 100%);
+    color: #422900;
+    box-shadow: 0 5px 0 #c78300;
+  }
+
+  .citrus-btn-sky {
+    background: linear-gradient(180deg, #62a9f7 0%, #3b88df 100%);
+    color: #fff;
+    box-shadow: 0 5px 0 #2463ad;
+  }
+
+  .citrus-btn-grape {
+    background: linear-gradient(180deg, #9d82eb 0%, #7d5fd4 100%);
+    color: #fff;
+    box-shadow: 0 5px 0 #583da8;
+  }
+
+  .citrus-btn-rose {
+    background: linear-gradient(180deg, #ff858d 0%, #f05d67 100%);
+    color: #fff;
+    box-shadow: 0 5px 0 #c23842;
+  }
+
+  .citrus-btn-cream {
+    background-color: #fff8ec;
+    color: #4a3f35;
+    border: 2px solid #ecd9be;
+    box-shadow: 0 4px 0 #e3ccb0;
+  }
+}
+
+/* 四线三格英文书写参考线（用于打印听写单与拼写槽） */
+.four-line-ruled {
+  background-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    transparent 18%,
+    #e5dccf 18%,
+    #e5dccf 21%,
+    transparent 21%,
+    transparent 48%,
+    #f2b8a2 48%,
+    #f2b8a2 51%,
+    transparent 51%,
+    transparent 78%,
+    #e5dccf 78%,
+    #e5dccf 81%,
+    transparent 81%
+  );
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes popIn {
+  0% { transform: scale(0.88); opacity: 0; }
+  70% { transform: scale(1.03); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-3.5deg); }
+  75% { transform: rotate(3.5deg); }
+}
+
+.animate-float {
+  animation: floatSlow 3.2s ease-in-out infinite;
+}
+.animate-pop {
+  animation: popIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.animate-wiggle {
+  animation: wiggle 0.35s ease-in-out;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}
