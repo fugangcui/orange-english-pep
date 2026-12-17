@@ -8,7 +8,8 @@ import {
   Flame,
   Gamepad2,
   Headphones,
-  Sparkles
+  Sparkles,
+  Users
 } from 'lucide-react';
 import { getBookById, PEP_BOOKS } from '../data/books';
 import type { BookId, ChildProfile, DailyPlan } from '../types';
@@ -17,9 +18,11 @@ import { OrangeMascot } from './OrangeMascot';
 
 interface HomeHubProps {
   profile: ChildProfile;
+  profileCount: number;
   plan: DailyPlan;
   forecast: { date: string; dayLabel: string; count: number; errorCount: number }[];
   totalUnfamiliar: number;
+  onOpenSwitcher: (tab: 'textbook' | 'profiles') => void;
   onChangeBook: (bookId: Exclude<BookId, 'CUSTOM'>) => void;
   onChangeUnit: (unitNum: number) => void;
   onStartGameDaily: () => void;
@@ -32,9 +35,11 @@ interface HomeHubProps {
 
 export const HomeHub: React.FC<HomeHubProps> = ({
   profile,
+  profileCount,
   plan,
   forecast,
   totalUnfamiliar,
+  onOpenSwitcher,
   onChangeBook,
   onChangeUnit,
   onStartGameDaily,
@@ -46,9 +51,59 @@ export const HomeHub: React.FC<HomeHubProps> = ({
 }) => {
   const activeBook = getBookById(profile.activeBookId);
   const doneToday = profile.completedDates.includes(plan.today);
+  const starterBooks = PEP_BOOKS.filter((b) => b.grade <= 2);
+  const pepBooks = PEP_BOOKS.filter((b) => b.grade >= 3);
 
   return (
-    <div className="max-w-6xl mx-auto px-3 sm:px-5 py-5 space-y-6">
+    <div className="max-w-6xl mx-auto px-3 sm:px-5 py-4 sm:py-5 space-y-5 sm:space-y-6">
+      {/* 首页置顶：当前使用人 + 当前教材年级一键切换条 */}
+      <section className="citrus-card-soft px-3.5 py-3 sm:px-5 sm:py-3.5 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="flex items-center justify-between sm:justify-start gap-2.5 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-10 h-10 rounded-2xl bg-[#FFF3D1] border-2 border-[#F5C656] flex items-center justify-center text-2xl shrink-0">
+              {profile.avatar}
+            </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="font-black text-sm sm:text-base text-[#2D2A32] truncate">
+                  {profile.name}的英语本
+                </span>
+                <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#FFF3D1] text-[#B86E00] text-[11px] font-black">
+                  ⭐ {profile.stars}
+                </span>
+              </div>
+              <div className="text-[11px] sm:text-xs font-bold text-[#7A7168] truncate">
+                {activeBook.series.includes('新起点') ? '人教版新起点' : '人教版 PEP'} · {activeBook.label}
+                {profile.activeUnitNumber > 0 ? ` Unit ${profile.activeUnitNumber}` : '（全册）'}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
+          <button
+            onClick={() => {
+              sound.pop();
+              onOpenSwitcher('textbook');
+            }}
+            className="citrus-btn bg-[#FFF0E2] border-2 border-[#FFB87A] text-[#B84A07] px-3 py-2 rounded-xl font-black text-xs inline-flex items-center justify-center gap-1.5"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-[#FF832B]" />
+            <span>选教材 / 年级</span>
+          </button>
+          <button
+            onClick={() => {
+              sound.pop();
+              onOpenSwitcher('profiles');
+            }}
+            className="citrus-btn bg-[#F3EEFF] border-2 border-[#D2C0FA] text-[#4C2F96] px-3 py-2 rounded-xl font-black text-xs inline-flex items-center justify-center gap-1.5"
+          >
+            <Users className="w-3.5 h-3.5 text-[#7D5FD4]" />
+            <span>{profileCount > 1 ? `切换人 (${profileCount})` : '多人使用 / 换人'}</span>
+          </button>
+        </div>
+      </section>
+
       {/* 顶部小橘宝欢迎 + 艾宾浩斯今日任务卡 */}
       <section className="citrus-card p-5 sm:p-6 bg-gradient-to-br from-[#FFFDF8] via-[#FFF4E0] to-[#FFE7C4] space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -223,13 +278,15 @@ export const HomeHub: React.FC<HomeHubProps> = ({
         </div>
       </section>
 
-      {/* 当前同步教材切换（人教版 PEP 3上~6下 8 册秒切） */}
+      {/* 当前同步教材切换（人教版 1~6 年级全 12 册秒切） */}
       <section className="citrus-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-black text-lg text-[#2D2A32]">📚 当前同步教材：人教版 PEP（三年级起点）</h2>
+            <h2 className="font-black text-lg text-[#2D2A32]">
+              📚 当前同步教材：{activeBook.series} · {activeBook.label}
+            </h2>
             <p className="text-xs font-bold text-[#7A7168]">
-              切换年级与单元后，每日新学任务会自动跟着学校进度走；历史错词不受影响持续复习！
+              支持人教版 1~6 年级全 12 册（新起点 1–2 年级 + PEP 3–6 年级）；切换后历史错词仍会按记忆曲线持续复习！
             </p>
           </div>
           <button
@@ -244,30 +301,58 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           </button>
         </div>
 
-        {/* 8 册横排/网格切换 */}
-        <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
-          {PEP_BOOKS.map((book) => {
-            const isSel = book.id === profile.activeBookId;
-            return (
-              <button
-                key={book.id}
-                onClick={() => {
-                  sound.pop();
-                  onChangeBook(book.id);
-                }}
-                className={`citrus-btn py-2.5 px-2 rounded-2xl font-black text-xs sm:text-sm text-center transition-all ${
-                  isSel
-                    ? 'citrus-btn-orange scale-[1.03]'
-                    : 'citrus-btn-cream hover:bg-[#FFF0DB]'
-                }`}
-              >
-                <div>{book.shortLabel}</div>
-                <div className={`text-[10px] font-bold ${isSel ? 'text-white/90' : 'text-[#8A7E72]'}`}>
-                  {book.grade}年级
-                </div>
-              </button>
-            );
-          })}
+        {/* 系列 1：人教版新起点（1上~2下） */}
+        <div className="space-y-1.5">
+          <div className="text-[11px] font-black text-[#8A7E72]">🌱 人教版新起点（一年级起点 · 1~2年级）</div>
+          <div className="grid grid-cols-4 gap-2">
+            {starterBooks.map((book) => {
+              const isSel = book.id === profile.activeBookId;
+              return (
+                <button
+                  key={book.id}
+                  onClick={() => {
+                    sound.pop();
+                    onChangeBook(book.id);
+                  }}
+                  className={`citrus-btn py-2 px-2 rounded-2xl font-black text-xs sm:text-sm text-center transition-all ${
+                    isSel ? 'citrus-btn-orange scale-[1.03]' : 'citrus-btn-cream hover:bg-[#FFF0DB]'
+                  }`}
+                >
+                  <div>{book.shortLabel}</div>
+                  <div className={`text-[10px] font-bold ${isSel ? 'text-white/90' : 'text-[#8A7E72]'}`}>
+                    {book.grade}年级
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 系列 2：人教版 PEP（3上~6下） */}
+        <div className="space-y-1.5">
+          <div className="text-[11px] font-black text-[#8A7E72]">📘 人教版 PEP（三年级起点 · 3~6年级）</div>
+          <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
+            {pepBooks.map((book) => {
+              const isSel = book.id === profile.activeBookId;
+              return (
+                <button
+                  key={book.id}
+                  onClick={() => {
+                    sound.pop();
+                    onChangeBook(book.id);
+                  }}
+                  className={`citrus-btn py-2 px-2 rounded-2xl font-black text-xs sm:text-sm text-center transition-all ${
+                    isSel ? 'citrus-btn-orange scale-[1.03]' : 'citrus-btn-cream hover:bg-[#FFF0DB]'
+                  }`}
+                >
+                  <div>{book.shortLabel}</div>
+                  <div className={`text-[10px] font-bold ${isSel ? 'text-white/90' : 'text-[#8A7E72]'}`}>
+                    {book.grade}年级
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* 当前册的 6 个单元快捷筛选 */}

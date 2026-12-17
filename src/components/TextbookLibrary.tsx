@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  Check,
   ClipboardCheck,
   Gamepad2,
   Headphones,
@@ -22,6 +23,7 @@ interface TextbookLibraryProps {
   allItems: StudyItem[];
   customItems: StudyItem[];
   progressMap: Record<string, SRSProgress>;
+  onSelectActiveBook: (bookId: Exclude<BookId, 'CUSTOM'>) => void;
   onToggleStar: (itemId: string) => void;
   onAddCustomItems: (items: StudyItem[]) => void;
   onDeleteCustomItem: (id: string) => void;
@@ -41,6 +43,7 @@ export const TextbookLibrary: React.FC<TextbookLibraryProps> = ({
   allItems,
   customItems,
   progressMap,
+  onSelectActiveBook,
   onToggleStar,
   onAddCustomItems,
   onDeleteCustomItem,
@@ -55,8 +58,14 @@ export const TextbookLibrary: React.FC<TextbookLibraryProps> = ({
   const [importText, setImportText] = useState('');
   const [importToast, setImportToast] = useState<string | null>(null);
 
+  useEffect(() => {
+    setSelectedBook(activeBookId);
+  }, [activeBookId]);
+
   const bookInfo = getBookById(selectedBook);
   const unitInfo = bookInfo.units.find((u) => u.unitNumber === selectedUnit) ?? bookInfo.units[0];
+  const starterBooks = PEP_BOOKS.filter((b) => b.grade <= 2);
+  const pepBooks = PEP_BOOKS.filter((b) => b.grade >= 3);
 
   const filteredBookItems = allItems.filter((item) => {
     if (item.bookId !== selectedBook) return false;
@@ -136,7 +145,7 @@ export const TextbookLibrary: React.FC<TextbookLibraryProps> = ({
             }}
             className={`citrus-btn px-3.5 py-2 rounded-xl font-black text-xs sm:text-sm ${tab === 'books' ? 'citrus-btn-orange' : 'citrus-btn-cream'}`}
           >
-            📚 PEP 3~6年级词库
+            📚 1~6年级教材词库
           </button>
           <button
             onClick={() => {
@@ -163,23 +172,68 @@ export const TextbookLibrary: React.FC<TextbookLibraryProps> = ({
       {tab === 'books' && (
         <div className="space-y-4">
           <div className="citrus-card p-4 space-y-3">
-            {/* 8册切换 */}
-            <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
-              {PEP_BOOKS.map((b) => (
-                <button
-                  key={b.id}
-                  onClick={() => {
-                    sound.click();
-                    setSelectedBook(b.id);
-                    setSelectedUnit(1);
-                  }}
-                  className={`citrus-btn py-2 rounded-xl font-black text-xs sm:text-sm ${
-                    selectedBook === b.id ? 'citrus-btn-orange' : 'citrus-btn-cream'
-                  }`}
-                >
-                  {b.shortLabel}
-                </button>
-              ))}
+            {/* 12册分系列切换 */}
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-black text-[#8A7E72]">
+                  🌱 人教版新起点（一年级起点 · 1上~2下）
+                </span>
+                {selectedBook !== activeBookId ? (
+                  <button
+                    onClick={() => {
+                      sound.correct();
+                      onSelectActiveBook(selectedBook);
+                    }}
+                    className="citrus-btn citrus-btn-mint px-2.5 py-1 rounded-xl font-black text-[11px] inline-flex items-center gap-1"
+                  >
+                    <Check className="w-3.5 h-3.5" /> 设为当前同步教材（{bookInfo.label}）
+                  </button>
+                ) : (
+                  <span className="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-[#FFF3DF] text-[#B84A07]">
+                    当前正在同步学习：{bookInfo.label}
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-4 gap-2">
+                {starterBooks.map((b) => (
+                  <button
+                    key={b.id}
+                    onClick={() => {
+                      sound.click();
+                      setSelectedBook(b.id);
+                      setSelectedUnit(1);
+                    }}
+                    className={`citrus-btn py-2 rounded-xl font-black text-xs sm:text-sm ${
+                      selectedBook === b.id ? 'citrus-btn-orange' : 'citrus-btn-cream'
+                    }`}
+                  >
+                    {b.shortLabel}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-black text-[#8A7E72]">
+                📘 人教版 PEP（三年级起点 · 3上~6下）
+              </div>
+              <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
+                {pepBooks.map((b) => (
+                  <button
+                    key={b.id}
+                    onClick={() => {
+                      sound.click();
+                      setSelectedBook(b.id);
+                      setSelectedUnit(1);
+                    }}
+                    className={`citrus-btn py-2 rounded-xl font-black text-xs sm:text-sm ${
+                      selectedBook === b.id ? 'citrus-btn-orange' : 'citrus-btn-cream'
+                    }`}
+                  >
+                    {b.shortLabel}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {/* 单元切换 */}

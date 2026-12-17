@@ -135,9 +135,9 @@ describe('Orange English PEP - Phonics Analyzer & Textbook Data Integrity', () =
     expect(guessErrorReason('He likes apples.', 'He like apples.', 'sentence')).toBe('third-person');
   });
 
-  it('validates all 8 PEP books, unique IDs, phonics tips, and valid chunks', () => {
-    expect(PEP_BOOKS).toHaveLength(8);
-    expect(BUILTIN_PEP_ITEMS.length).toBeGreaterThan(150);
+  it('validates all 12 textbook books (1A-2B Starter + 3A-6B PEP), unique IDs, phonics tips, and valid chunks', () => {
+    expect(PEP_BOOKS).toHaveLength(12);
+    expect(BUILTIN_PEP_ITEMS.length).toBeGreaterThan(210);
     expect(PHONICS_RULES.length).toBeGreaterThanOrEqual(15);
 
     const ids = new Set<string>();

@@ -2,14 +2,17 @@ import React, { useState } from 'react';
 import {
   ArrowLeft,
   Download,
+  Edit3,
   FastForward,
   Flame,
   Plus,
   Printer,
+  Trash2,
   Upload,
   UserPlus
 } from 'lucide-react';
-import { ERROR_REASON_LABELS, type ChildProfile, type ErrorReason, type StudyItem } from '../types';
+import { getBookById, PEP_BOOKS } from '../data/books';
+import { ERROR_REASON_LABELS, type BookId, type ChildProfile, type ErrorReason, type StudyItem } from '../types';
 import { computeRetentionAnalytics } from '../utils/srs';
 import { sound } from '../utils/sound';
 
@@ -23,7 +26,9 @@ interface ParentAnalyticsProps {
   onSimulateNextDay: () => void;
   onResetSimulatedDay: () => void;
   onSwitchProfile: (id: string) => void;
-  onAddProfile: (name: string, avatar: string) => void;
+  onAddProfile: (name: string, avatar: string, bookId: Exclude<BookId, 'CUSTOM'>) => void;
+  onEditProfile: (id: string, name: string, avatar: string) => void;
+  onDeleteProfile: (id: string) => void;
   onUpdateQuotas: (dailyLimit: number, dailyNewQuota: number) => void;
   onExportBackup: () => void;
   onImportBackup: (jsonStr: string) => boolean;
@@ -44,6 +49,8 @@ export const ParentAnalytics: React.FC<ParentAnalyticsProps> = ({
   onResetSimulatedDay,
   onSwitchProfile,
   onAddProfile,
+  onEditProfile,
+  onDeleteProfile,
   onUpdateQuotas,
   onExportBackup,
   onImportBackup,
@@ -54,8 +61,14 @@ export const ParentAnalytics: React.FC<ParentAnalyticsProps> = ({
   const [printSource, setPrintSource] = useState<'daily' | 'errors'>('daily');
   const [showPhonicsHintOnSheet, setShowPhonicsHintOnSheet] = useState(true);
   const [newName, setNewName] = useState('');
-  const [newAvatar, setNewAvatar] = useState('🍊');
+  const [newAvatar, setNewAvatar] = useState('🦊');
+  const [newBookId, setNewBookId] = useState<Exclude<BookId, 'CUSTOM'>>(activeProfile.activeBookId);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [backupMsg, setBackupMsg] = useState<string | null>(null);
+  const starterBooks = PEP_BOOKS.filter((b) => b.grade <= 2);
+  const pepBooks = PEP_BOOKS.filter((b) => b.grade >= 3);
 
   const analytics = computeRetentionAnalytics(activeProfile.progress, today);
 
@@ -368,40 +381,118 @@ export const ParentAnalytics: React.FC<ParentAnalyticsProps> = ({
           <div className="citrus-card p-5 space-y-4 bg-white">
             <h3 className="font-black text-lg text-[#2D2A32] flex items-center gap-2">
               <UserPlus className="w-5 h-5 text-[#FF832B]" />
-              <span>小主人档案（默认“橙汁”，可自定义或加二宝）</span>
+              <span>多人独立档案（各自教材、记忆曲线与错词本）</span>
             </h3>
+            <p className="text-xs font-bold text-[#6E6358]">
+              同台设备可为大宝/二宝/同学建多个独立档案一键切换；不同设备打开网址天然各自独立保存数据。
+            </p>
             <div className="space-y-2">
-              {profiles.map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => {
-                    sound.pop();
-                    onSwitchProfile(p.id);
-                  }}
-                  className={`w-full p-3 rounded-2xl border-2 flex items-center justify-between ${
-                    p.id === activeProfile.id
-                      ? 'bg-[#FFF5E5] border-[#FF832B]'
-                      : 'bg-white border-[#EAD9C3]'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="text-3xl">{p.avatar}</span>
-                    <div className="text-left">
-                      <div className="font-black text-base text-[#2D2A32]">{p.name}</div>
-                      <div className="text-xs font-bold text-[#8A7E72]">
-                        当前 {p.activeBookId} · ⭐ {p.stars}
+              {profiles.map((p) => {
+                const pBook = getBookById(p.activeBookId);
+                const isEditing = editingId === p.id;
+                return (
+                  <div
+                    key={p.id}
+                    className={`w-full p-3 rounded-2xl border-2 flex items-center justify-between gap-2 ${
+                      p.id === activeProfile.id
+                        ? 'bg-[#FFF5E5] border-[#FF832B]'
+                        : 'bg-white border-[#EAD9C3]'
+                    }`}
+                  >
+                    {isEditing ? (
+                      <div className="flex-1 flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          maxLength={10}
+                          className="flex-1 px-2.5 py-1.5 rounded-xl border-2 border-[#FF832B] font-bold text-sm"
+                        />
+                        <button
+                          onClick={() => {
+                            if (!editName.trim()) return;
+                            sound.correct();
+                            onEditProfile(p.id, editName.trim(), p.avatar);
+                            setEditingId(null);
+                          }}
+                          className="citrus-btn citrus-btn-orange px-3 py-1.5 rounded-xl font-black text-xs"
+                        >
+                          保存
+                        </button>
+                        <button
+                          onClick={() => setEditingId(null)}
+                          className="citrus-btn citrus-btn-cream px-2.5 py-1.5 rounded-xl font-black text-xs"
+                        >
+                          取消
+                        </button>
                       </div>
-                    </div>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => {
+                            sound.pop();
+                            onSwitchProfile(p.id);
+                          }}
+                          className="flex-1 flex items-center gap-3 text-left min-w-0"
+                        >
+                          <span className="text-3xl shrink-0">{p.avatar}</span>
+                          <div className="min-w-0">
+                            <div className="font-black text-base text-[#2D2A32] flex items-center gap-1.5">
+                              <span className="truncate">{p.name}</span>
+                              {p.id === activeProfile.id && (
+                                <span className="px-2 py-0.5 rounded-full bg-[#FF832B] text-white text-[10px] font-black shrink-0">
+                                  当前
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-xs font-bold text-[#8A7E72] truncate">
+                              {pBook.series.includes('新起点') ? '新起点' : 'PEP'} {pBook.label} · ⭐ {p.stars}
+                            </div>
+                          </div>
+                        </button>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            onClick={() => {
+                              setEditingId(p.id);
+                              setEditName(p.name);
+                              setConfirmDeleteId(null);
+                            }}
+                            className="p-1.5 rounded-lg bg-white border border-[#EAD9C3] text-[#6E6358]"
+                            title="改名"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                          {profiles.length > 1 &&
+                            (confirmDeleteId === p.id ? (
+                              <button
+                                onClick={() => {
+                                  sound.click();
+                                  onDeleteProfile(p.id);
+                                  setConfirmDeleteId(null);
+                                }}
+                                className="px-2 py-1 rounded-lg bg-[#E03B4B] text-white text-[11px] font-black"
+                              >
+                                确认删
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => setConfirmDeleteId(p.id)}
+                                className="p-1.5 rounded-lg bg-[#FFF0F2] text-[#C93040]"
+                                title="删除档案"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            ))}
+                        </div>
+                      </>
+                    )}
                   </div>
-                  {p.id === activeProfile.id && (
-                    <span className="px-2.5 py-1 rounded-full bg-[#FF832B] text-white text-xs font-black">当前</span>
-                  )}
-                </button>
-              ))}
+                );
+              })}
             </div>
 
             <div className="pt-3 border-t border-[#EFE3D0] space-y-2.5">
-              <div className="text-xs font-black text-[#635D6B]">添加新档案：</div>
+              <div className="text-xs font-black text-[#635D6B]">添加新使用人（并选择对应教材年级）：</div>
               <div className="flex flex-wrap gap-1.5">
                 {AVATARS.map((av) => (
                   <button
@@ -415,6 +506,27 @@ export const ParentAnalytics: React.FC<ParentAnalyticsProps> = ({
                   </button>
                 ))}
               </div>
+              <select
+                id="new-english-profile-book"
+                value={newBookId}
+                onChange={(e) => setNewBookId(e.target.value as Exclude<BookId, 'CUSTOM'>)}
+                className="w-full px-3 py-2 rounded-xl border-2 border-[#EAD9C3] bg-[#FFFDF9] font-bold text-sm"
+              >
+                <optgroup label="人教版新起点（一年级起点）">
+                  {starterBooks.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      人教新起点 · {b.label}（{b.shortLabel}）
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="人教版 PEP（三年级起点）">
+                  {pepBooks.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      人教 PEP · {b.label}（{b.shortLabel}）
+                    </option>
+                  ))}
+                </optgroup>
+              </select>
               <div className="flex gap-2">
                 <input
                   id="new-english-profile-name"
@@ -422,7 +534,7 @@ export const ParentAnalytics: React.FC<ParentAnalyticsProps> = ({
                   type="text"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  placeholder="输入孩子昵称"
+                  placeholder="输入孩子昵称（如：大宝、二宝）"
                   maxLength={10}
                   className="flex-1 px-3 py-2 rounded-xl border-2 border-[#EAD9C3] font-bold text-sm"
                 />
@@ -430,7 +542,7 @@ export const ParentAnalytics: React.FC<ParentAnalyticsProps> = ({
                   onClick={() => {
                     if (!newName.trim()) return;
                     sound.correct();
-                    onAddProfile(newName.trim(), newAvatar);
+                    onAddProfile(newName.trim(), newAvatar, newBookId);
                     setNewName('');
                   }}
                   className="citrus-btn citrus-btn-orange px-4 py-2 rounded-xl font-black text-sm inline-flex items-center gap-1"

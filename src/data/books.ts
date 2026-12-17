@@ -1,8 +1,84 @@
 import type { BookId, BookInfo } from '../types';
 
 export const PEP_BOOKS: BookInfo[] = [
+  // ===== 人教版新起点（一年级起点 · 1上 ~ 2下） =====
+  {
+    id: '1A',
+    series: '人教版新起点（一年级起点）',
+    grade: 1,
+    semester: '上册',
+    label: '一年级上册',
+    shortLabel: '1上',
+    color: '#F97316',
+    bgGradient: 'from-[#FFF3E6] to-[#FFE1C4]',
+    units: [
+      { bookId: '1A', unitNumber: 1, titleEn: 'School', titleCn: '文具与学校', emoji: '🎒' },
+      { bookId: '1A', unitNumber: 2, titleEn: 'Face', titleCn: '五官与面部', emoji: '😊' },
+      { bookId: '1A', unitNumber: 3, titleEn: 'Animals', titleCn: '可爱小动物', emoji: '🐶' },
+      { bookId: '1A', unitNumber: 4, titleEn: 'Numbers', titleCn: '数字 1~10', emoji: '🔢' },
+      { bookId: '1A', unitNumber: 5, titleEn: 'Colours', titleCn: '认识颜色', emoji: '🌈' },
+      { bookId: '1A', unitNumber: 6, titleEn: 'Fruit', titleCn: '美味水果', emoji: '🍎' }
+    ]
+  },
+  {
+    id: '1B',
+    series: '人教版新起点（一年级起点）',
+    grade: 1,
+    semester: '下册',
+    label: '一年级下册',
+    shortLabel: '1下',
+    color: '#10B981',
+    bgGradient: 'from-[#E9FBF3] to-[#CBF5E2]',
+    units: [
+      { bookId: '1B', unitNumber: 1, titleEn: 'Classroom', titleCn: '教室与方位', emoji: '🪑' },
+      { bookId: '1B', unitNumber: 2, titleEn: 'Room & Toys', titleCn: '房间与位置', emoji: '🛏️' },
+      { bookId: '1B', unitNumber: 3, titleEn: 'Toys', titleCn: '玩具与交通', emoji: '🧸' },
+      { bookId: '1B', unitNumber: 4, titleEn: 'Food', titleCn: '日常美食', emoji: '🍚' },
+      { bookId: '1B', unitNumber: 5, titleEn: 'Drinks', titleCn: '饮品与口渴', emoji: '🧃' },
+      { bookId: '1B', unitNumber: 6, titleEn: 'Clothes', titleCn: '服装穿戴', emoji: '👕' }
+    ]
+  },
+  {
+    id: '2A',
+    series: '人教版新起点（一年级起点）',
+    grade: 2,
+    semester: '上册',
+    label: '二年级上册',
+    shortLabel: '2上',
+    color: '#EC4899',
+    bgGradient: 'from-[#FFF0F6] to-[#FFD6E8]',
+    units: [
+      { bookId: '2A', unitNumber: 1, titleEn: 'My family', titleCn: '家庭成员', emoji: '👨‍👩‍👧' },
+      { bookId: '2A', unitNumber: 2, titleEn: 'My friends', titleCn: '同学与朋友', emoji: '🤝' },
+      { bookId: '2A', unitNumber: 3, titleEn: 'My body', titleCn: '身体部位', emoji: '🙌' },
+      { bookId: '2A', unitNumber: 4, titleEn: 'My home', titleCn: '家居房间', emoji: '🏡' },
+      { bookId: '2A', unitNumber: 5, titleEn: 'Dinner is ready', titleCn: '美食与餐具', emoji: '🍲' },
+      { bookId: '2A', unitNumber: 6, titleEn: 'Meals', titleCn: '一日三餐', emoji: '🥐' }
+    ]
+  },
+  {
+    id: '2B',
+    series: '人教版新起点（一年级起点）',
+    grade: 2,
+    semester: '下册',
+    label: '二年级下册',
+    shortLabel: '2下',
+    color: '#06B6D4',
+    bgGradient: 'from-[#E8FAFD] to-[#C8F1F8]',
+    units: [
+      { bookId: '2B', unitNumber: 1, titleEn: 'Seasons', titleCn: '四季与冷暖', emoji: '🌸' },
+      { bookId: '2B', unitNumber: 2, titleEn: 'Weather', titleCn: '天气变化', emoji: '☀️' },
+      { bookId: '2B', unitNumber: 3, titleEn: 'Activities', titleCn: '户外活动', emoji: '🪁' },
+      { bookId: '2B', unitNumber: 4, titleEn: 'Jobs', titleCn: '常见职业', emoji: '👩‍⚕️' },
+      { bookId: '2B', unitNumber: 5, titleEn: 'Places', titleCn: '城市场所', emoji: '🏛️' },
+      { bookId: '2B', unitNumber: 6, titleEn: 'Shopping', titleCn: '小小购物', emoji: '🛒' }
+    ]
+  },
+
+  // ===== 人教版 PEP（三年级起点 · 3上 ~ 6下） =====
   {
     id: '3A',
+    series: '人教版 PEP（三年级起点）',
     grade: 3,
     semester: '上册',
     label: '三年级上册',
@@ -20,6 +96,7 @@ export const PEP_BOOKS: BookInfo[] = [
   },
   {
     id: '3B',
+    series: '人教版 PEP（三年级起点）',
     grade: 3,
     semester: '下册',
     label: '三年级下册',
@@ -37,6 +114,7 @@ export const PEP_BOOKS: BookInfo[] = [
   },
   {
     id: '4A',
+    series: '人教版 PEP（三年级起点）',
     grade: 4,
     semester: '上册',
     label: '四年级上册',
@@ -54,6 +132,7 @@ export const PEP_BOOKS: BookInfo[] = [
   },
   {
     id: '4B',
+    series: '人教版 PEP（三年级起点）',
     grade: 4,
     semester: '下册',
     label: '四年级下册',
@@ -71,6 +150,7 @@ export const PEP_BOOKS: BookInfo[] = [
   },
   {
     id: '5A',
+    series: '人教版 PEP（三年级起点）',
     grade: 5,
     semester: '上册',
     label: '五年级上册',
@@ -88,6 +168,7 @@ export const PEP_BOOKS: BookInfo[] = [
   },
   {
     id: '5B',
+    series: '人教版 PEP（三年级起点）',
     grade: 5,
     semester: '下册',
     label: '五年级下册',
@@ -105,6 +186,7 @@ export const PEP_BOOKS: BookInfo[] = [
   },
   {
     id: '6A',
+    series: '人教版 PEP（三年级起点）',
     grade: 6,
     semester: '上册',
     label: '六年级上册',
@@ -116,12 +198,13 @@ export const PEP_BOOKS: BookInfo[] = [
       { bookId: '6A', unitNumber: 2, titleEn: 'Ways to go to school', titleCn: '交通方式与规则', emoji: '🚇' },
       { bookId: '6A', unitNumber: 3, titleEn: 'My weekend plan', titleCn: '周末计划(将来时)', emoji: '🎬' },
       { bookId: '6A', unitNumber: 4, titleEn: 'I have a pen pal', titleCn: '爱好与第三人称单数', emoji: '✉️' },
-      { bookId: '6A', unitNumber: 5, titleEn: 'What does he do?', titleCn: '职业与理想', emoji: '👩‍🔬' },
+      { bookId: '6A', unitNumber: 5, titleEn: 'What does she do?', titleCn: '职业与理想', emoji: '👩‍🔬' },
       { bookId: '6A', unitNumber: 6, titleEn: 'How do you feel?', titleCn: '情绪与健康建议', emoji: '😊' }
     ]
   },
   {
     id: '6B',
+    series: '人教版 PEP（三年级起点）',
     grade: 6,
     semester: '下册',
     label: '六年级下册',
@@ -140,5 +223,5 @@ export const PEP_BOOKS: BookInfo[] = [
 ];
 
 export function getBookById(id: BookId): BookInfo {
-  return PEP_BOOKS.find((b) => b.id === id) ?? PEP_BOOKS[3];
+  return PEP_BOOKS.find((b) => b.id === id) ?? PEP_BOOKS.find((b) => b.id === '4B')!;
 }

@@ -20,6 +20,7 @@ import { MobileBottomNav, type NavTab } from './components/MobileBottomNav';
 import { OrchardGallery } from './components/OrchardGallery';
 import { ParentAnalytics } from './components/ParentAnalytics';
 import { ParentDictationMode } from './components/ParentDictationMode';
+import { ProfileTextbookModal } from './components/ProfileTextbookModal';
 import { TextbookLibrary } from './components/TextbookLibrary';
 import { TopNav } from './components/TopNav';
 
@@ -50,6 +51,7 @@ export const App: React.FC = () => {
   const [state, setState] = useState<PersistedState>(() => loadState());
   const [route, setRoute] = useState<AppRoute>({ name: 'home' });
   const [showInstall, setShowInstall] = useState(false);
+  const [switcherTab, setSwitcherTab] = useState<null | 'textbook' | 'profiles'>(null);
   const [dayOffset, setDayOffset] = useState(0); // Parent preview toggle for verifying tomorrow's Ebbinghaus curve!
 
   const today = useMemo(() => addDays(getTodayStr(), dayOffset), [dayOffset]);
@@ -168,6 +170,57 @@ export const App: React.FC = () => {
     }
   };
 
+  const resetActiveQuizIfNeeded = () => {
+    englishSpeech.stop();
+    setRoute((curr) => (curr.name === 'game' || curr.name === 'dictation' ? { name: 'home' } : curr));
+  };
+
+  const handleSwitchProfile = (id: string) => {
+    resetActiveQuizIfNeeded();
+    setState((prev) => ({ ...prev, activeProfileId: id }));
+  };
+
+  const handleAddProfile = (name: string, avatar: string, bookId: Exclude<BookId, 'CUSTOM'>) => {
+    resetActiveQuizIfNeeded();
+    const created = createProfile(name, avatar, bookId);
+    setState((prev) => ({
+      ...prev,
+      profiles: [...prev.profiles, created],
+      activeProfileId: created.id
+    }));
+  };
+
+  const handleEditProfile = (id: string, name: string, avatar: string) => {
+    setState((prev) => ({
+      ...prev,
+      profiles: prev.profiles.map((p) => (p.id === id ? { ...p, name, avatar } : p))
+    }));
+  };
+
+  const handleDeleteProfile = (id: string) => {
+    resetActiveQuizIfNeeded();
+    setState((prev) => {
+      if (prev.profiles.length <= 1) return prev;
+      const remaining = prev.profiles.filter((p) => p.id !== id);
+      const nextActive = prev.activeProfileId === id ? remaining[0].id : prev.activeProfileId;
+      return {
+        ...prev,
+        profiles: remaining,
+        activeProfileId: nextActive
+      };
+    });
+  };
+
+  const handleChangeBook = (bookId: Exclude<BookId, 'CUSTOM'>) => {
+    resetActiveQuizIfNeeded();
+    updateProfile((p) => ({ ...p, activeBookId: bookId, activeUnitNumber: 0 }));
+  };
+
+  const handleChangeUnit = (unitNum: number) => {
+    resetActiveQuizIfNeeded();
+    updateProfile((p) => ({ ...p, activeUnitNumber: unitNum }));
+  };
+
   const navigateTab = (tab: NavTab) => {
     if (tab === 'home') setRoute({ name: 'home' });
     else if (tab === 'dictation') {
@@ -185,12 +238,14 @@ export const App: React.FC = () => {
     <div className="min-h-screen flex flex-col">
       <TopNav
         profile={activeProfile}
+        profileCount={state.profiles.length}
         settings={state.settings}
         showHomeBtn={route.name !== 'home'}
         onGoHome={() => {
           englishSpeech.stop();
           setRoute({ name: 'home' });
         }}
+        onOpenSwitcher={(tab) => setSwitcherTab(tab)}
         onToggleAccent={() =>
           setState((prev) => ({
             ...prev,
@@ -217,13 +272,13 @@ export const App: React.FC = () => {
         {route.name === 'home' && (
           <HomeHub
             profile={activeProfile}
+            profileCount={state.profiles.length}
             plan={dailyPlan}
             forecast={forecast}
             totalUnfamiliar={unfamiliarItems.length}
-            onChangeBook={(bookId: Exclude<BookId, 'CUSTOM'>) =>
-              updateProfile((p) => ({ ...p, activeBookId: bookId, activeUnitNumber: 0 }))
-            }
-            onChangeUnit={(unitNum: number) => updateProfile((p) => ({ ...p, activeUnitNumber: unitNum }))}
+            onOpenSwitcher={(tab) => setSwitcherTab(tab)}
+            onChangeBook={handleChangeBook}
+            onChangeUnit={handleChangeUnit}
             onStartGameDaily={() => {
               setRoute({
                 name: 'game',
@@ -296,6 +351,7 @@ export const App: React.FC = () => {
             allItems={allItems}
             customItems={activeProfile.customItems}
             progressMap={activeProfile.progress}
+            onSelectActiveBook={handleChangeBook}
             onToggleStar={handleToggleStar}
             onAddCustomItems={(items) =>
               updateProfile((p) => {
@@ -342,15 +398,10 @@ export const App: React.FC = () => {
             dayOffset={dayOffset}
             onSimulateNextDay={() => setDayOffset((d) => d + 1)}
             onResetSimulatedDay={() => setDayOffset(0)}
-            onSwitchProfile={(id) => setState((prev) => ({ ...prev, activeProfileId: id }))}
-            onAddProfile={(name, avatar) => {
-              const created = createProfile(name, avatar, activeProfile.activeBookId);
-              setState((prev) => ({
-                ...prev,
-                profiles: [...prev.profiles, created],
-                activeProfileId: created.id
-              }));
-            }}
+            onSwitchProfile={handleSwitchProfile}
+            onAddProfile={handleAddProfile}
+            onEditProfile={handleEditProfile}
+            onDeleteProfile={handleDeleteProfile}
             onUpdateQuotas={(dailyLimit, dailyNewQuota) =>
               updateProfile((p) => ({ ...p, dailyLimit, dailyNewQuota }))
             }
@@ -366,7 +417,7 @@ export const App: React.FC = () => {
       </main>
 
       <footer className="no-print hidden md:block text-center py-4 text-xs font-bold text-[#9C9184] border-t border-[#F1E5D4] bg-[#FFFBF4]/80">
-        🍊 橙汁英语乐园 · 人教版 PEP 小学英语 3~6 年级自然拼读与艾宾浩斯记忆曲线伴学
+        🍊 橙汁英语乐园 · 人教版小学英语 1~6 年级（新起点 + PEP 全 12 册）自然拼读与艾宾浩斯记忆曲线伴学
       </footer>
 
       {route.name !== 'game' && (
@@ -377,6 +428,21 @@ export const App: React.FC = () => {
       )}
 
       {showInstall && <InstallGuideModal onClose={() => setShowInstall(false)} />}
+
+      {switcherTab && (
+        <ProfileTextbookModal
+          initialTab={switcherTab}
+          profiles={state.profiles}
+          activeProfile={activeProfile}
+          onChangeBook={handleChangeBook}
+          onChangeUnit={handleChangeUnit}
+          onSwitchProfile={handleSwitchProfile}
+          onAddProfile={handleAddProfile}
+          onEditProfile={handleEditProfile}
+          onDeleteProfile={handleDeleteProfile}
+          onClose={() => setSwitcherTab(null)}
+        />
+      )}
     </div>
   );
 };

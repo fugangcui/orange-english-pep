@@ -1,4 +1,6 @@
-export type BookId = '3A' | '3B' | '4A' | '4B' | '5A' | '5B' | '6A' | '6B' | 'CUSTOM';
+export type BookId = '1A' | '1B' | '2A' | '2B' | '3A' | '3B' | '4A' | '4B' | '5A' | '5B' | '6A' | '6B' | 'CUSTOM';
+
+export type TextbookSeries = '人教版新起点（一年级起点）' | '人教版 PEP（三年级起点）';
 
 export type ItemKind = 'word' | 'phrase' | 'sentence';
 
@@ -79,7 +81,8 @@ export interface UnitInfo {
 
 export interface BookInfo {
   id: Exclude<BookId, 'CUSTOM'>;
-  grade: 3 | 4 | 5 | 6;
+  series: TextbookSeries;
+  grade: 1 | 2 | 3 | 4 | 5 | 6;
   semester: '上册' | '下册';
   label: string;
   shortLabel: string;
