@@ -20,7 +20,16 @@ interface SyncRow {
   created_at: string;
 }
 
+interface ExecutionContext {
+  waitUntil(promise: Promise<unknown>): void;
+}
+
+interface CacheStorageDefault {
+  default: Cache;
+}
+
 const MAX_PAYLOAD_BYTES = 512 * 1024; // 512 KB cap per family state
+const MAX_TTS_TEXT_LEN = 240;
 
 const ALLOWED_ORIGINS = new Set([
   'https://fugangcui.github.io',
@@ -74,8 +83,85 @@ function isValidPersistedState(state: unknown): state is { profiles: unknown[]; 
   return Array.isArray(obj.profiles) && obj.profiles.length > 0 && typeof obj.activeProfileId === 'string';
 }
 
+async function fetchUpstreamAudio(
+  url: string
+): Promise<{ body: ArrayBuffer; contentType: string } | null> {
+  try {
+    const res = await fetch(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15',
+        Accept: 'audio/mpeg, audio/*;q=0.9, */*;q=0.5'
+      }
+    });
+    if (!res.ok) return null;
+    const ct = res.headers.get('Content-Type') ?? 'audio/mpeg';
+    if (!ct.toLowerCase().includes('audio') && !ct.toLowerCase().includes('octet-stream')) return null;
+    const buf = await res.arrayBuffer();
+    if (buf.byteLength < 200) return null;
+    return { body: buf, contentType: 'audio/mpeg' };
+  } catch {
+    return null;
+  }
+}
+
+async function handleTtsRequest(request: Request, url: URL, ctx: ExecutionContext): Promise<Response> {
+  const rawText = (url.searchParams.get('text') ?? '').trim().replace(/\s+/g, ' ');
+  if (!rawText || rawText.length > MAX_TTS_TEXT_LEN) {
+    return jsonResponse(request, { error: 'text must be 1..240 chars' }, 400);
+  }
+
+  const rawLang = (url.searchParams.get('lang') ?? 'en-US').trim();
+  const lang = rawLang === 'en-GB' || rawLang === 'zh-CN' ? rawLang : 'en-US';
+
+  const cache = (caches as unknown as CacheStorageDefault).default;
+  const cacheKey = new Request(
+    `https://tts-cache.meow-english.local/v1?lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(rawText)}`,
+    { method: 'GET' }
+  );
+
+  const cached = await cache.match(cacheKey);
+  if (cached) {
+    const hitHeaders = new Headers(cached.headers);
+    hitHeaders.set('Access-Control-Allow-Origin', '*');
+    hitHeaders.set('X-TTS-Cache', 'HIT');
+    return new Response(cached.body, { status: 200, headers: hitHeaders });
+  }
+
+  const encoded = encodeURIComponent(rawText);
+  const youdaoUrl =
+    lang === 'zh-CN'
+      ? `https://dict.youdao.com/dictvoice?audio=${encoded}&le=zh`
+      : `https://dict.youdao.com/dictvoice?audio=${encoded}&type=${lang === 'en-GB' ? '1' : '2'}`;
+  const googleUrl = `https://translate.googleapis.com/translate_tts?client=gtx&ie=UTF-8&tl=${encodeURIComponent(lang)}&q=${encoded}`;
+
+  let source = 'youdao';
+  let audio = await fetchUpstreamAudio(youdaoUrl);
+  if (!audio) {
+    source = 'google';
+    audio = await fetchUpstreamAudio(googleUrl);
+  }
+
+  if (!audio) {
+    return jsonResponse(request, { error: 'TTS upstream unavailable' }, 502);
+  }
+
+  const headers = new Headers({
+    'Content-Type': audio.contentType,
+    'Content-Length': String(audio.body.byteLength),
+    'Cache-Control': 'public, max-age=2592000, immutable',
+    'Access-Control-Allow-Origin': '*',
+    'Accept-Ranges': 'bytes',
+    'X-TTS-Source': source,
+    'X-TTS-Cache': 'MISS'
+  });
+
+  const resp = new Response(audio.body, { status: 200, headers });
+  ctx.waitUntil(cache.put(cacheKey, resp.clone()));
+  return resp;
+}
+
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }
@@ -87,8 +173,13 @@ export default {
         ok: true,
         service: 'meow-english-sync',
         region: 'APAC-D1',
+        features: ['sync-d1', 'tts-edge-cache'],
         timestamp: new Date().toISOString()
       });
+    }
+
+    if (url.pathname === '/api/tts' && request.method === 'GET') {
+      return handleTtsRequest(request, url, ctx);
     }
 
     if (url.pathname !== '/api/sync') {

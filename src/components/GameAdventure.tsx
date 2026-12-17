@@ -127,8 +127,11 @@ export const GameAdventure: React.FC<GameAdventureProps> = ({
     if (current && autoPlayAudio && !finished) {
       englishSpeech.speakEnglish(current.english, phase === 'learn' ? 'slow' : undefined);
     }
+    if (!finished) {
+      queue.slice(idx + 1, idx + 3).forEach((nextIt) => englishSpeech.preload(nextIt.english));
+    }
     return () => englishSpeech.stop();
-  }, [current, idx, phase, autoPlayAudio, finished]);
+  }, [current, idx, phase, autoPlayAudio, finished, queue]);
 
   if (!current) {
     return (

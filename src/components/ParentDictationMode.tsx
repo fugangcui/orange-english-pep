@@ -24,6 +24,7 @@ import {
 } from '../types';
 import { englishSpeech } from '../utils/englishSpeech';
 import { sound } from '../utils/sound';
+import { AutoDictationSession } from './AutoDictationSession';
 import { CatBuddyCard } from './CatBuddyCard';
 import { PhonicsWordView } from './PhonicsWordView';
 
@@ -46,7 +47,7 @@ interface ParentDictationModeProps {
   onExit: () => void;
 }
 
-type DictationStyle = 'en-audio' | 'cn-prompt' | 'recite';
+type DictationStyle = 'en-audio' | 'cn-prompt' | 'recite' | 'auto';
 type KindFilter = 'all' | ItemKind;
 type SourceMode = 'daily' | 'scope';
 
@@ -155,20 +156,24 @@ export const ParentDictationMode: React.FC<ParentDictationModeProps> = ({
   const current = deck[idx];
   const currentProg = current ? progressMap[current.id] : undefined;
 
-  // Auto speak when moving to a new card
+  // Auto speak when moving to a new card (manual modes only; 'auto' manages its own broadcast loop)
   useEffect(() => {
-    if (!current || done) return;
+    if (!current || done || style === 'auto') return;
     if (style === 'en-audio') {
       englishSpeech.speakEnglish(current.english);
     } else if (style === 'cn-prompt') {
       englishSpeech.speakChinese(current.chinese);
     }
+    // Preload next 2 cards silently for instant playback
+    deck.slice(idx + 1, idx + 3).forEach((nextIt) => {
+      englishSpeech.preload(style === 'cn-prompt' ? nextIt.chinese : nextIt.english, style === 'cn-prompt' ? 'zh-CN' : undefined);
+    });
     return () => englishSpeech.stop();
-  }, [idx, style, current, done]);
+  }, [idx, style, current, done, deck]);
 
   // Hands-free repeat every 7 seconds when autoPlayLoop is on
   useEffect(() => {
-    if (!autoPlayLoop || !current || done) return;
+    if (!autoPlayLoop || !current || done || style === 'auto') return;
     const timer = window.setInterval(() => {
       if (style === 'cn-prompt') englishSpeech.speakChinese(current.chinese);
       else englishSpeech.speakEnglish(current.english, 'slow');
@@ -288,17 +293,24 @@ export const ParentDictationMode: React.FC<ParentDictationModeProps> = ({
           {[
             { k: 'en-audio' as const, label: '听英文' },
             { k: 'cn-prompt' as const, label: '看中文' },
-            { k: 'recite' as const, label: '背句子' }
+            { k: 'recite' as const, label: '背句子' },
+            { k: 'auto' as const, label: '自主听写' }
           ].map((m) => (
             <button
               key={m.k}
               onClick={() => {
                 sound.click();
+                englishSpeech.stop();
+                setAutoPlayLoop(false);
                 setStyle(m.k);
                 setMasked(true);
               }}
-              className={`citrus-btn px-3 py-1.5 rounded-xl font-black text-xs whitespace-nowrap shrink-0 ${
-                style === m.k ? 'citrus-btn-orange' : 'citrus-btn-cream'
+              className={`citrus-btn px-2.5 sm:px-3 py-1.5 rounded-xl font-black text-xs whitespace-nowrap shrink-0 ${
+                style === m.k
+                  ? m.k === 'auto'
+                    ? 'citrus-btn-mint'
+                    : 'citrus-btn-orange'
+                  : 'citrus-btn-cream'
               }`}
             >
               {m.label}
@@ -397,6 +409,19 @@ export const ParentDictationMode: React.FC<ParentDictationModeProps> = ({
             </button>
           </div>
         </div>
+      ) : style === 'auto' ? (
+        <AutoDictationSession
+          childName={childName}
+          catId={catId}
+          deck={deck}
+          onRateItem={(item, rating) => onRateItem(item, rating)}
+          onToggleExcluded={onToggleExcluded}
+          onCompleteSession={onCompleteSession}
+          onFinishToSummary={(summary) => {
+            setStats(summary);
+            setDone(true);
+          }}
+        />
       ) : (
         /* 极简主卡片（回归「一张卡片 + 三个大按钮」的清爽体验） */
         <div className="citrus-card p-4 sm:p-6 bg-white space-y-4">

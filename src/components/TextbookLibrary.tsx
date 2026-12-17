@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Check,
@@ -15,8 +15,8 @@ import { getBookById, PEP_BOOKS } from '../data/books';
 import { PHONICS_RULES } from '../data/phonicsRules';
 import type { BookId, ItemKind, SRSProgress, StudyItem } from '../types';
 import { englishSpeech } from '../utils/englishSpeech';
-import { autoSplitChunks, detectPhonicsPattern, inferItemKind } from '../utils/phonics';
 import { sound } from '../utils/sound';
+import { buildCustomStudyItems, parseTeacherTextBlock } from '../utils/teacherImport';
 
 interface TextbookLibraryProps {
   initialTab?: 'books' | 'phonics' | 'custom';
@@ -34,11 +34,12 @@ interface TextbookLibraryProps {
   onBack: () => void;
 }
 
-const SAMPLE_TEACHER_TEXT = `beautiful | 漂亮的
-go to school | 去上学
-children | 孩子们（复数）
-He likes apples. | 他喜欢苹果。
-library | 图书馆`;
+const SAMPLE_TEACHER_TEXT = `今日英语听写与背诵任务：
+1. library 图书馆
+2、go to school 去上学
+(3) children（孩子们，复数）
+④ He likes apples. 他喜欢苹果。
+5. make friends 交朋友`;
 
 export const TextbookLibrary: React.FC<TextbookLibraryProps> = ({
   initialTab = 'books',
@@ -102,42 +103,15 @@ export const TextbookLibrary: React.FC<TextbookLibraryProps> = ({
   const unexcludedInView = filteredBookItems.filter((it) => !progressMap[it.id]?.excluded);
   const excludedInView = filteredBookItems.filter((it) => Boolean(progressMap[it.id]?.excluded));
 
+  const parsedPreview = useMemo(() => parseTeacherTextBlock(importText), [importText]);
+
   const handleBatchImport = () => {
-    const lines = importText
-      .split('\n')
-      .map((l) => l.trim())
-      .filter(Boolean);
-    if (lines.length === 0) return;
-
-    const created: StudyItem[] = lines.map((line, i) => {
-      const parts = line.split(/[|｜\t—-]+/).map((s) => s.trim());
-      const english = parts[0];
-      const chinese = parts.slice(1).join(' ') || '老师布置重点词句';
-      const kind = inferItemKind(english);
-      const chunks = autoSplitChunks(english, kind);
-      const match = detectPhonicsPattern(english);
-      return {
-        id: `custom-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 5)}`,
-        bookId: 'CUSTOM',
-        unitNumber: 0,
-        kind,
-        english,
-        chinese,
-        chunks,
-        phonicsPattern: match ? `${match.pattern} ${match.sound}` : undefined,
-        phonicsTip: match
-          ? match.tip
-          : kind === 'word'
-            ? `按自然拼读分成 ${chunks.join(' · ')} 分段记更牢固！`
-            : '注意短语介词搭配与句子首字母大写及标点！',
-        isCustom: true
-      };
-    });
-
+    if (parsedPreview.length === 0) return;
+    const created = buildCustomStudyItems(parsedPreview);
     sound.correct();
     onAddCustomItems(created);
     setImportText('');
-    setImportToast(`🎉 成功导入 ${created.length} 项老师重点词句，已自动拆好自然拼读音节并标星加入记忆曲线！`);
+    setImportToast(`🎉 成功识别并导入 ${created.length} 项老师重点词句，已自动拆音节并加入记忆曲线！`);
   };
 
   const renderStatusDot = (id: string) => {
@@ -625,13 +599,13 @@ export const TextbookLibrary: React.FC<TextbookLibraryProps> = ({
         </div>
       )}
 
-      {/* ================== 3. 老师作业 10 秒自定义导入 ================== */}
+      {/* ================== 3. 老师作业微信原样粘贴智能导入 ================== */}
       {tab === 'custom' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div className="citrus-card p-5 space-y-3 bg-white">
-            <h3 className="font-black text-lg text-[#2D2A32]">➕ 一键导入老师微信群布置的单词 / 短语 / 句子</h3>
+            <h3 className="font-black text-lg text-[#2D2A32]">➕ 微信作业清单 · 原样粘贴导入</h3>
             <p className="text-xs font-bold text-[#6E6358] leading-relaxed">
-              每行输入一条，用竖线 <code className="bg-[#FFF3DF] px-1 rounded">|</code> 分隔英文和中文（自动识别单词/短语/句子、自动拆自然拼读音节，并自动加入记忆曲线！）：
+              直接把微信群里老师发的词单整段粘进来就行，自动去掉序号和标题、自动拆分中英文和音标，不用手动加竖线！
             </p>
             <textarea
               id="custom-import-textarea"
@@ -639,9 +613,44 @@ export const TextbookLibrary: React.FC<TextbookLibraryProps> = ({
               rows={6}
               value={importText}
               onChange={(e) => setImportText(e.target.value)}
-              placeholder={`例如：\nbeautiful | 漂亮的\ngo to school | 去上学\nHe likes apples. | 他喜欢苹果。`}
+              placeholder={`直接粘贴微信群内容，例如：\n1. make friends 交朋友\n2、Nice to meet you. 很高兴认识你。\n3. library | 图书馆`}
               className="w-full p-3.5 rounded-2xl border-2 border-[#EAD9C3] bg-[#FFFDF9] font-mono text-sm focus:outline-none focus:border-[#FF832B]"
             />
+
+            {parsedPreview.length > 0 && (
+              <div className="rounded-2xl bg-[#FFFBF4] border border-[#EEDBC2] p-3 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-black text-[#8A5A20]">
+                  <span>✨ 已智能识别 {parsedPreview.length} 条</span>
+                  <span>
+                    单词 {parsedPreview.filter((x) => x.kind === 'word').length} · 短语{' '}
+                    {parsedPreview.filter((x) => x.kind === 'phrase').length} · 句子{' '}
+                    {parsedPreview.filter((x) => x.kind === 'sentence').length}
+                  </span>
+                </div>
+                <div className="space-y-1 max-h-36 overflow-y-auto pr-1">
+                  {parsedPreview.slice(0, 8).map((entry, idx) => (
+                    <div
+                      key={`${entry.english}-${idx}`}
+                      className="flex items-center justify-between gap-2 text-xs bg-white rounded-xl px-2.5 py-1.5 border border-[#F2E5D3]"
+                    >
+                      <div className="min-w-0 truncate">
+                        <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-[#FFF3DF] text-[#B8520A] mr-1.5">
+                          {entry.kind === 'word' ? '词' : entry.kind === 'phrase' ? '短语' : '句'}
+                        </span>
+                        <span className="font-black text-[#2D2A32]">{entry.english}</span>
+                      </div>
+                      <span className="font-bold text-[#6E6358] truncate max-w-[42%] shrink-0">{entry.chinese}</span>
+                    </div>
+                  ))}
+                  {parsedPreview.length > 8 && (
+                    <div className="text-[11px] font-bold text-[#8A7E72] text-center pt-0.5">
+                      还有 {parsedPreview.length - 8} 条未展开，点下方按钮全部导入
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
@@ -649,17 +658,18 @@ export const TextbookLibrary: React.FC<TextbookLibraryProps> = ({
                   sound.click();
                   setImportText(SAMPLE_TEACHER_TEXT);
                 }}
-                className="citrus-btn citrus-btn-cream px-3 py-2 rounded-xl font-black text-xs"
+                className="citrus-btn citrus-btn-cream px-3 py-2 rounded-xl font-black text-xs whitespace-nowrap"
               >
-                ✨ 填入截图同款易错词体验
+                ✨ 填入微信作业示例
               </button>
               <button
                 type="button"
-                disabled={!importText.trim()}
+                disabled={parsedPreview.length === 0}
                 onClick={handleBatchImport}
-                className="citrus-btn citrus-btn-orange px-5 py-2.5 rounded-xl font-black text-sm inline-flex items-center gap-1 disabled:opacity-40"
+                className="citrus-btn citrus-btn-orange px-4 py-2 rounded-xl font-black text-xs sm:text-sm inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-40"
               >
-                <Plus className="w-4 h-4" /> 一键加入记忆曲线
+                <Plus className="w-4 h-4 shrink-0" />
+                <span>{parsedPreview.length > 0 ? `导入 ${parsedPreview.length} 项` : '一键加入记忆曲线'}</span>
               </button>
             </div>
             {importToast && (
