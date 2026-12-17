@@ -3,6 +3,12 @@
   "name": "meow-english-sync",
   "main": "src/index.ts",
   "compatibility_date": "2026-01-01",
+  "routes": [
+    {
+      "pattern": "meow-sync.thebesttools.net",
+      "custom_domain": true
+    }
+  ],
   "d1_databases": [
     {
       "binding": "DB",

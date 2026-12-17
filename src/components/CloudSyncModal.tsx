@@ -23,7 +23,7 @@ interface CloudSyncModalProps {
 function formatCloudError(e: unknown, fallback: string): string {
   const msg = e instanceof Error ? e.message : typeof e === 'string' ? e : '';
   if (/failed to fetch|load failed|networkerror|network request failed/i.test(msg)) {
-    return '连接云端同步失败：当前网络无法访问 *.workers.dev 域名（国内手机/微信网络常拦截该默认域名）。如需国内直连，给 Cloudflare Worker 绑定一个自定义域名即可永久解决！';
+    return '连接云端同步失败，请检查网络连接后重试（服务域名：meow-sync.thebesttools.net）';
   }
   return msg || fallback;
 }
