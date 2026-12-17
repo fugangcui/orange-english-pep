@@ -17,7 +17,7 @@ import {
 import { getBookById } from '../data/books';
 import { getCatBuddyById } from '../data/cats';
 import type { AppSettings, ChildProfile } from '../types';
-import type { CloudSyncStatus } from '../utils/cloudSync';
+import { buildCrossAppSyncUrl, type CloudSyncStatus } from '../utils/cloudSync';
 import { sound } from '../utils/sound';
 
 interface TopNavProps {
@@ -26,6 +26,7 @@ interface TopNavProps {
   settings: AppSettings;
   showHomeBtn: boolean;
   syncStatus: CloudSyncStatus;
+  syncCode?: string | null;
   onGoHome: () => void;
   onOpenSwitcher: (tab: 'textbook' | 'profiles') => void;
   onOpenCloudSync: () => void;
@@ -45,6 +46,7 @@ export const TopNav: React.FC<TopNavProps> = ({
   settings,
   showHomeBtn,
   syncStatus,
+  syncCode,
   onGoHome,
   onOpenSwitcher,
   onOpenCloudSync,
@@ -351,11 +353,11 @@ export const TopNav: React.FC<TopNavProps> = ({
                 </button>
 
                 <a
-                  href="https://math.thebesttools.net"
+                  href={buildCrossAppSyncUrl('https://math.thebesttools.net', syncCode)}
                   className="w-full px-3 py-2.5 rounded-xl hover:bg-[#FFF5E8] flex items-center justify-between text-xs font-black text-[#B84A07] whitespace-nowrap"
                 >
                   <span>🧮 切换到喵喵数学乐园</span>
-                  <span className="text-[11px] opacity-75">→</span>
+                  <span className="text-[11px] opacity-80">{syncCode ? '带码直连 →' : '→'}</span>
                 </a>
               </div>
             )}

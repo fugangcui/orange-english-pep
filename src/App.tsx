@@ -4,6 +4,7 @@ import { getNextCatBuddy, pickBuddyForCategory, type PetCategory } from './data/
 import { getAllItems, getItemsForScope } from './data/curriculumIndex';
 import type { BookId, ChildProfile, ErrorReason, ReviewRating, StudyItem } from './types';
 import {
+  extractSyncCodeFromHash,
   isPristineDefaultState,
   loadSyncConfig,
   mergePersistedStates,
@@ -74,6 +75,7 @@ export const App: React.FC = () => {
   const [syncConfig, setSyncConfig] = useState<CloudSyncConfig | null>(() => loadSyncConfig());
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>(() => (loadSyncConfig() ? 'synced' : 'disconnected'));
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [syncBanner, setSyncBanner] = useState<string | null>(null);
   const stateRef = useRef<PersistedState>(state);
   const syncConfigRef = useRef<CloudSyncConfig | null>(syncConfig);
   const skipNextPushRef = useRef<boolean>(true); // Skip initial mount push until after first pull
@@ -152,9 +154,63 @@ export const App: React.FC = () => {
     }
   }, []);
 
-  // Auto-pull on mount, when tab regains focus, or when device reconnects online
+  // Auto-pull on mount (or seamlessly bind `#sync=CODE` from Math app), tab focus, or online recovery
   useEffect(() => {
-    if (syncConfigRef.current) {
+    const incomingCode =
+      typeof window !== 'undefined' ? extractSyncCodeFromHash(window.location.hash) : null;
+    if (incomingCode) {
+      try {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      } catch {
+        // ignore
+      }
+      if (!syncConfigRef.current) {
+        void (async () => {
+          setSyncStatus('syncing');
+          setSyncError(null);
+          try {
+            const pulled = await pullCloudState(incomingCode);
+            if (pulled.exists && pulled.state) {
+              const localWasPristine = isPristineDefaultState(stateRef.current);
+              const merged = mergePersistedStates(stateRef.current, pulled.state, 'remote');
+              if (localWasPristine) {
+                skipNextPushRef.current = true;
+                setState(merged);
+                setSyncConfig({
+                  syncCode: incomingCode,
+                  cloudVersion: pulled.version,
+                  lastSyncedAt: pulled.updatedAt ?? new Date().toISOString()
+                });
+              } else {
+                const pushed = await pushWithSmartMerge(incomingCode, merged, pulled.version);
+                skipNextPushRef.current = true;
+                setState(pushed.state);
+                setSyncConfig({
+                  syncCode: incomingCode,
+                  cloudVersion: pushed.version,
+                  lastSyncedAt: pushed.updatedAt
+                });
+              }
+            } else {
+              const res = await pushWithSmartMerge(incomingCode, stateRef.current, 0);
+              setSyncConfig({
+                syncCode: incomingCode,
+                cloudVersion: res.version,
+                lastSyncedAt: res.updatedAt
+              });
+            }
+            setSyncStatus('synced');
+            setSyncBanner(`☁️ 已自动同步家庭口令「${incomingCode}」，英语和数学现已共用同一个码！`);
+            window.setTimeout(() => setSyncBanner(null), 5000);
+          } catch (e) {
+            setSyncStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error');
+            setSyncError(e instanceof Error ? e.message : '自动同步失败');
+          }
+        })();
+      } else if (syncConfigRef.current.syncCode === incomingCode) {
+        void runCloudPullAndMerge(syncConfigRef.current);
+      }
+    } else if (syncConfigRef.current) {
       void runCloudPullAndMerge(syncConfigRef.current);
     }
     const onOnline = () => {
@@ -550,6 +606,7 @@ export const App: React.FC = () => {
         settings={state.settings}
         showHomeBtn={route.name !== 'home'}
         syncStatus={syncStatus}
+        syncCode={syncConfig?.syncCode ?? null}
         onGoHome={() => {
           englishSpeech.stop();
           setRoute({ name: 'home' });
@@ -591,6 +648,20 @@ export const App: React.FC = () => {
       />
 
       <main className={`flex-1 ${isFocusMode ? 'pb-10' : 'pb-24 md:pb-12'}`}>
+        {syncBanner && (
+          <div className="no-print max-w-4xl mx-auto px-3 sm:px-5 pt-3">
+            <div className="rounded-2xl bg-[#E8FBF2] border-2 border-[#8EE0B8] px-4 py-2.5 text-xs sm:text-sm font-black text-[#126142] flex items-center justify-between gap-2 animate-pop">
+              <span>{syncBanner}</span>
+              <button
+                type="button"
+                onClick={() => setSyncBanner(null)}
+                className="text-xs px-2 py-0.5 rounded-lg bg-white/80 text-[#126142] whitespace-nowrap shrink-0"
+              >
+                知道了
+              </button>
+            </div>
+          </div>
+        )}
         {route.name === 'home' && (
           <HomeHub
             profile={activeProfile}

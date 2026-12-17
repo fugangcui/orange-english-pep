@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildCrossAppSyncUrl,
+  extractSyncCodeFromHash,
   generateFamilySyncCode,
   isPristineDefaultState,
   isValidSyncCode,
@@ -136,5 +138,14 @@ describe('Cloudflare D1 Cloud Sync & Bidirectional Merge Engine', () => {
     const mergedProgress = merged.profiles[0].progress;
     expect(mergedProgress['3A-1-w01'].excluded).toBe(true);
     expect(mergedProgress['3A-1-w02'].excluded).toBe(false);
+  });
+
+  it('builds and parses cross-app #sync hash safely', () => {
+    expect(buildCrossAppSyncUrl('https://math.thebesttools.net', 'MEOW-7K9M-2P4X')).toBe(
+      'https://math.thebesttools.net/#sync=MEOW-7K9M-2P4X'
+    );
+    expect(buildCrossAppSyncUrl('https://math.thebesttools.net', null)).toBe('https://math.thebesttools.net');
+    expect(extractSyncCodeFromHash('#sync=math-7k9m-2p4x')).toBe('MATH-7K9M-2P4X');
+    expect(extractSyncCodeFromHash('#sync=bad')).toBeNull();
   });
 });
