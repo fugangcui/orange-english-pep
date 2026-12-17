@@ -406,13 +406,21 @@ export const ParentDictationMode: React.FC<ParentDictationModeProps> = ({
             {!masked ? (
               <div className="space-y-2 animate-pop">
                 {showPhonics ? (
-                  <PhonicsWordView item={current} size={current.kind === 'sentence' ? 'md' : 'lg'} />
+                  <PhonicsWordView
+                    item={current}
+                    size={current.kind === 'sentence' ? 'md' : 'lg'}
+                    showChinese={false}
+                    showSpeakButtons={false}
+                    showTip={false}
+                  />
                 ) : (
-                  <div className="text-3xl sm:text-4xl font-black text-[#2D2A32] tracking-wide break-words">
-                    {current.english}
-                  </div>
+                  <>
+                    <div className="text-3xl sm:text-4xl font-black text-[#2D2A32] tracking-wide break-words">
+                      {current.english}
+                    </div>
+                    {current.ipa && <div className="text-sm font-mono font-bold text-[#8A7E72]">{current.ipa}</div>}
+                  </>
                 )}
-                {current.ipa && <div className="text-sm font-mono font-bold text-[#8A7E72]">{current.ipa}</div>}
               </div>
             ) : (
               <button

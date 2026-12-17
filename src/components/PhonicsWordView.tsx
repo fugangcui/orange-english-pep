@@ -15,6 +15,8 @@ interface PhonicsWordViewProps {
   item: StudyItem;
   masked?: boolean;
   showTip?: boolean;
+  showChinese?: boolean;
+  showSpeakButtons?: boolean;
   size?: 'md' | 'lg';
 }
 
@@ -22,6 +24,8 @@ export const PhonicsWordView: React.FC<PhonicsWordViewProps> = ({
   item,
   masked = false,
   showTip = true,
+  showChinese = true,
+  showSpeakButtons = true,
   size = 'lg'
 }) => {
   return (
@@ -80,27 +84,31 @@ export const PhonicsWordView: React.FC<PhonicsWordViewProps> = ({
       )}
 
       {/* 中文释义 */}
-      <div className="text-lg sm:text-xl font-black text-[#5C5464]">{item.chinese}</div>
+      {showChinese && (
+        <div className="text-lg sm:text-xl font-black text-[#5C5464]">{item.chinese}</div>
+      )}
 
       {/* 发音按钮组：正常语速 + 龟速自然拼读 */}
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        <button
-          type="button"
-          onClick={() => englishSpeech.speakEnglish(item.english, 'normal')}
-          className="citrus-btn citrus-btn-orange px-4 py-2 rounded-xl font-black text-sm inline-flex items-center gap-1.5"
-        >
-          <Volume2 className="w-4 h-4" />
-          <span>听英文</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => englishSpeech.speakEnglish(item.english, 'slow')}
-          className="citrus-btn citrus-btn-cream px-3.5 py-2 rounded-xl font-black text-sm inline-flex items-center gap-1.5"
-        >
-          <Turtle className="w-4 h-4 text-[#24B47E]" />
-          <span>慢速拼读</span>
-        </button>
-      </div>
+      {showSpeakButtons && (
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => englishSpeech.speakEnglish(item.english, 'normal')}
+            className="citrus-btn citrus-btn-orange px-4 py-2 rounded-xl font-black text-sm inline-flex items-center gap-1.5 whitespace-nowrap"
+          >
+            <Volume2 className="w-4 h-4 shrink-0" />
+            <span>听英文</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => englishSpeech.speakEnglish(item.english, 'slow')}
+            className="citrus-btn citrus-btn-cream px-3.5 py-2 rounded-xl font-black text-sm inline-flex items-center gap-1.5 whitespace-nowrap"
+          >
+            <Turtle className="w-4 h-4 text-[#24B47E] shrink-0" />
+            <span>慢速拼读</span>
+          </button>
+        </div>
+      )}
 
       {/* 自然拼读记忆锦囊 */}
       {showTip && !masked && (
