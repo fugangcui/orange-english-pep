@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ArrowLeft, Check, Heart, Lock, Sparkles, Volume2 } from 'lucide-react';
-import { CAT_BUDDIES, getCatBuddyById } from '../data/cats';
+import { CAT_BUDDIES, getCatBuddyById, getPetCategoryMeta, PET_CATEGORIES, type PetCategory } from '../data/cats';
 import { ORCHARD_BADGES } from '../data/phonicsRules';
 import type { ChildProfile } from '../types';
 import { englishSpeech } from '../utils/englishSpeech';
@@ -15,22 +15,27 @@ interface CatCafeGalleryProps {
 
 const BADGE_CAT_PHOTO: Record<string, string> = {
   'badge-welcome': 'cats/orange-kitten.jpg',
-  'badge-first-session': 'cats/tabby-tiny.jpg',
-  'badge-phonics-master': 'cats/siamese.jpg',
-  'badge-error-slayer': 'cats/bengal-highfive.jpg',
-  'badge-streak-3': 'cats/leaf-kitten.jpg',
-  'badge-streak-7': 'cats/ragdoll.jpg',
-  'badge-star-50': 'cats/british-blue.jpg',
-  'badge-custom-pro': 'cats/cow-kitten.jpg'
+  'badge-first-session': 'pets/corgi-puppy.jpg',
+  'badge-phonics-master': 'pets/smiling-lamb.jpg',
+  'badge-error-slayer': 'pets/red-squirrel.jpg',
+  'badge-streak-3': 'pets/yellow-duckling.jpg',
+  'badge-streak-7': 'pets/scarf-snowman.jpg',
+  'badge-star-50': 'pets/panda-cub.jpg',
+  'badge-custom-pro': 'pets/lop-bunny.jpg'
 };
 
 export const CatCafeGallery: React.FC<CatCafeGalleryProps> = ({ profile, onSelectCat, onBack }) => {
-  const activeCat = getCatBuddyById(profile.favoriteCatId);
+  const activePet = getCatBuddyById(profile.favoriteCatId);
+  const activeTheme = getPetCategoryMeta(activePet.category);
+  const [filter, setFilter] = useState<'all' | PetCategory>('all');
+
+  const filtered = filter === 'all' ? CAT_BUDDIES : CAT_BUDDIES.filter((p) => p.category === filter);
 
   return (
     <div className="max-w-6xl mx-auto px-3 sm:px-5 py-5 space-y-6">
       <div className="flex items-center justify-between gap-2">
         <button
+          type="button"
           onClick={() => {
             sound.click();
             onBack();
@@ -44,7 +49,7 @@ export const CatCafeGallery: React.FC<CatCafeGalleryProps> = ({ profile, onSelec
         <div className="flex items-center gap-1.5 shrink-0">
           <div className="px-3 py-1 rounded-full bg-[#FFF0F4] text-[#A83254] font-black text-xs inline-flex items-center gap-1 whitespace-nowrap">
             <Heart className="w-3.5 h-3.5 fill-current shrink-0" />
-            <span>{CAT_BUDDIES.length}只猫</span>
+            <span>{CAT_BUDDIES.length}位萌宠</span>
           </div>
           <div className="px-3 py-1 rounded-full bg-[#FFF3D1] text-[#8A5000] font-black text-xs inline-flex items-center gap-1 whitespace-nowrap">
             <Sparkles className="w-3.5 h-3.5 text-[#E09600] shrink-0" />
@@ -55,31 +60,68 @@ export const CatCafeGallery: React.FC<CatCafeGalleryProps> = ({ profile, onSelec
         </div>
       </div>
 
-      {/* 顶部当前陪学小猫 */}
-      <div className="citrus-card p-5 sm:p-6 bg-gradient-to-br from-[#FFFDF9] via-[#FFF4E8] to-[#FFF0F4]">
+      {/* 顶部当前陪学萌宠 */}
+      <div className={`citrus-card p-5 sm:p-6 bg-gradient-to-br ${activeTheme.heroGradient}`}>
         <CatBuddyCard
-          catId={activeCat.id}
+          catId={activePet.id}
           mood="cheer"
           size={98}
-          message={`欢迎来到 ${profile.name} 的小猫乐园！下面有 ${CAT_BUDDIES.length} 只不同品种的真实小猫，点任意一只就能请它到首页陪你背单词，还能听它们的英文打招呼哦！`}
+          message={`欢迎来到 ${profile.name} 的萌宠乐园！这里有小猫、小狗、小羊、小松鼠、小鸭子、小雪人等 ${CAT_BUDDIES.length} 位真实萌宠，点任意一位就能请它陪你背单词，点小喇叭还能听英文打招呼哦！`}
         />
       </div>
 
-      {/* 12 只不同品种真实萌猫图鉴（全部可一键设为伴学小猫） */}
+      {/* 7 大萌宠主题分类筛选 */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <h2 className="font-black text-lg sm:text-xl text-[#2D2A32]">
-            🐾 选一只小猫当今天的学习搭子（{CAT_BUDDIES.length} 个品种）
+            🐾 自由切换萌宠主题（{CAT_BUDDIES.length} 位真实伙伴）
           </h2>
-          <span className="text-xs font-bold text-[#8A7E72] hidden sm:inline">点小喇叭听英文自我介绍</span>
+          <span className="text-xs font-bold text-[#8A7E72] hidden sm:inline">点小喇叭听英文打招呼</span>
+        </div>
+
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          <button
+            type="button"
+            onClick={() => {
+              sound.click();
+              setFilter('all');
+            }}
+            className={`citrus-btn px-3 py-1.5 rounded-xl font-black text-xs whitespace-nowrap shrink-0 ${
+              filter === 'all' ? 'citrus-btn-orange' : 'citrus-btn-cream'
+            }`}
+          >
+            ✨ 全部 ({CAT_BUDDIES.length})
+          </button>
+          {PET_CATEGORIES.map((cat) => {
+            const cnt = CAT_BUDDIES.filter((p) => p.category === cat.id).length;
+            const isSel = filter === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => {
+                  sound.click();
+                  setFilter(cat.id);
+                }}
+                className={`citrus-btn px-3 py-1.5 rounded-xl font-black text-xs inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${
+                  isSel ? cat.activeChipClass : 'citrus-btn-cream'
+                }`}
+              >
+                <span>{cat.emoji}</span>
+                <span>
+                  {cat.shortLabel} ({cnt})
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
-          {CAT_BUDDIES.map((cat) => {
-            const isSelected = cat.id === activeCat.id;
+          {filtered.map((pet) => {
+            const isSelected = pet.id === activePet.id;
             return (
               <div
-                key={cat.id}
+                key={pet.id}
                 className={`rounded-3xl border-2 p-3 flex flex-col justify-between gap-2.5 transition-all bg-white ${
                   isSelected
                     ? 'border-[#FF832B] shadow-[0_5px_0_#F3B27A] ring-2 ring-[#FFE2C4]'
@@ -87,27 +129,26 @@ export const CatCafeGallery: React.FC<CatCafeGalleryProps> = ({ profile, onSelec
                 }`}
               >
                 <div className="space-y-2">
-                  {/* 拍立得真实猫咪照片 */}
                   <div className="relative aspect-square rounded-2xl overflow-hidden bg-[#FAF2E6]">
                     <img
-                      src={`${import.meta.env.BASE_URL}${cat.photo}`}
-                      alt={`${cat.breedCn} ${cat.name}`}
+                      src={`${import.meta.env.BASE_URL}${pet.photo}`}
+                      alt={`${pet.breedCn} ${pet.name}`}
                       className="w-full h-full object-cover"
                       loading="lazy"
                     />
                     {isSelected && (
-                      <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-[#FF832B] text-white text-[10px] font-black shadow-sm inline-flex items-center gap-0.5">
-                        <Check className="w-3 h-3" /> 陪读中
+                      <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-[#FF832B] text-white text-[10px] font-black shadow-sm inline-flex items-center gap-0.5 whitespace-nowrap">
+                        <Check className="w-3 h-3 shrink-0" /> 陪读中
                       </span>
                     )}
                     <button
                       type="button"
                       onClick={() => {
                         sound.click();
-                        englishSpeech.speakEnglish(cat.englishGreeting);
+                        englishSpeech.speakEnglish(pet.englishGreeting);
                       }}
                       className="absolute bottom-2 right-2 p-2 rounded-full bg-white/90 text-[#D4560A] shadow hover:bg-white"
-                      title={`听${cat.name}说英文：${cat.englishGreeting}`}
+                      title={`听${pet.name}说英文：${pet.englishGreeting}`}
                     >
                       <Volume2 className="w-4 h-4" />
                     </button>
@@ -115,16 +156,18 @@ export const CatCafeGallery: React.FC<CatCafeGalleryProps> = ({ profile, onSelec
 
                   <div>
                     <div className="flex items-center justify-between gap-1">
-                      <span className="font-black text-base text-[#2D2A32]">{cat.name}</span>
+                      <span className="font-black text-base text-[#2D2A32] truncate">
+                        {pet.emoji} {pet.name}
+                      </span>
                       <span
-                        className="px-2 py-0.5 rounded-full text-[10px] font-black shrink-0"
-                        style={{ backgroundColor: cat.tagBg, color: cat.tagText }}
+                        className="px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 whitespace-nowrap"
+                        style={{ backgroundColor: pet.tagBg, color: pet.tagText }}
                       >
-                        {cat.breedCn}
+                        {pet.breedCn}
                       </span>
                     </div>
-                    <div className="text-[11px] font-mono font-bold text-[#8A7E72]">{cat.breedEn}</div>
-                    <p className="text-xs font-bold text-[#635D6B] mt-1 leading-relaxed">{cat.personality}</p>
+                    <div className="text-[11px] font-mono font-bold text-[#8A7E72] truncate">{pet.breedEn}</div>
+                    <p className="text-xs font-bold text-[#635D6B] mt-1 leading-relaxed">{pet.personality}</p>
                   </div>
                 </div>
 
@@ -132,14 +175,14 @@ export const CatCafeGallery: React.FC<CatCafeGalleryProps> = ({ profile, onSelec
                   type="button"
                   onClick={() => {
                     sound.pop();
-                    onSelectCat(cat.id);
-                    englishSpeech.speakEnglish(cat.englishGreeting);
+                    onSelectCat(pet.id);
+                    englishSpeech.speakEnglish(pet.englishGreeting);
                   }}
                   className={`w-full citrus-btn py-2 px-2 rounded-xl font-black text-xs whitespace-nowrap ${
                     isSelected ? 'citrus-btn-mint' : 'citrus-btn-cream hover:bg-[#FFF0DB]'
                   }`}
                 >
-                  {isSelected ? '✓ 陪读中' : `选 ${cat.name}`}
+                  {isSelected ? '✓ 陪读中' : `选 ${pet.name}`}
                 </button>
               </div>
             );
@@ -147,7 +190,7 @@ export const CatCafeGallery: React.FC<CatCafeGalleryProps> = ({ profile, onSelec
         </div>
       </section>
 
-      {/* 小猫成就纪念相册（8枚勋章） */}
+      {/* 打卡纪念成就墙 */}
       <section className="space-y-3 pt-2">
         <h2 className="font-black text-lg sm:text-xl text-[#2D2A32]">
           🏅 打卡纪念成就墙（{profile.unlockedBadges.length} / {ORCHARD_BADGES.length}）

@@ -13,7 +13,7 @@ const TABS: { key: NavTab; label: string; icon: React.ComponentType<{ className?
   { key: 'home', label: '今日', icon: Home },
   { key: 'dictation', label: '听写', icon: ClipboardCheck },
   { key: 'library', label: '词库', icon: BookOpen },
-  { key: 'orchard', label: '猫咖', icon: Heart },
+  { key: 'orchard', label: '萌宠', icon: Heart },
   { key: 'analytics', label: '学情', icon: BarChart3 }
 ];
 

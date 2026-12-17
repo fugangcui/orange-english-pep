@@ -34,6 +34,7 @@ export const CatBuddyCard: React.FC<CatBuddyCardProps> = ({
 }) => {
   const cat = getCatBuddyById(catId);
   const src = `${import.meta.env.BASE_URL}${cat.photo}`;
+  const badge = mood === 'happy' ? cat.emoji : MOOD_BADGE[mood];
 
   return (
     <div className={`inline-flex items-center gap-3.5 ${className}`}>
@@ -53,7 +54,7 @@ export const CatBuddyCard: React.FC<CatBuddyCardProps> = ({
             className="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-white border-2 border-[#F0D9B5] shadow-sm flex items-center justify-center text-sm"
             aria-hidden="true"
           >
-            {MOOD_BADGE[mood]}
+            {badge}
           </span>
         </div>
 
@@ -76,10 +77,10 @@ export const CatBuddyCard: React.FC<CatBuddyCardProps> = ({
                   onSwitchCat();
                 }}
                 className="px-2 py-0.5 rounded-full bg-white border border-[#E5D2B8] text-[11px] font-black text-[#6E563B] hover:bg-[#FFF3DF] inline-flex items-center gap-0.5 whitespace-nowrap transition-colors"
-                title="换一只真实萌猫陪你学习"
+                title="换一只同主题萌宠陪你学习"
               >
                 <RefreshCw className="w-3 h-3 shrink-0" />
-                <span>换猫</span>
+                <span>换一只</span>
               </button>
             )}
           </div>

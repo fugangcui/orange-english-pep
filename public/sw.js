@@ -1,4 +1,4 @@
-const CACHE_NAME = 'meow-english-pep-v10';
+const CACHE_NAME = 'meow-english-pep-v11';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -17,7 +17,22 @@ const CORE_ASSETS = [
   './cats/leaf-kitten.jpg',
   './cats/cream-blue.jpg',
   './cats/tabby-tiny.jpg',
-  './cats/calico-duo.jpg'
+  './cats/calico-duo.jpg',
+  './pets/corgi-puppy.jpg',
+  './pets/shiba-smile.jpg',
+  './pets/golden-puppy.jpg',
+  './pets/smiling-lamb.jpg',
+  './pets/meadow-lamb.jpg',
+  './pets/red-squirrel.jpg',
+  './pets/chipmunk.jpg',
+  './pets/yellow-duckling.jpg',
+  './pets/swim-duckling.jpg',
+  './pets/scarf-snowman.jpg',
+  './pets/redhat-snowman.jpg',
+  './pets/lop-bunny.jpg',
+  './pets/panda-cub.jpg',
+  './pets/penguin-chick.jpg',
+  './pets/grape-hamster.jpg'
 ];
 
 self.addEventListener('install', (event) => {

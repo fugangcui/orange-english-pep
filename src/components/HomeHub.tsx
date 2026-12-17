@@ -12,7 +12,7 @@ import {
   SlidersHorizontal
 } from 'lucide-react';
 import { getBookById } from '../data/books';
-import { CAT_BUDDIES, getCatBuddyById } from '../data/cats';
+import { CAT_BUDDIES, getCatBuddyById, getPetCategoryMeta, PET_CATEGORIES, type PetCategory } from '../data/cats';
 import type { ChildProfile, DailyPlan } from '../types';
 import { sound } from '../utils/sound';
 import { CatBuddyCard } from './CatBuddyCard';
@@ -26,6 +26,7 @@ interface HomeHubProps {
   totalUnfamiliar: number;
   onUpdateDailyCounts: (gameCount: number, dictationCount: number) => void;
   onCycleCat: () => void;
+  onSelectPetCategory: (category: PetCategory) => void;
   onChangeUnit: (unitNum: number) => void;
   onStartGameDaily: () => void;
   onStartParentDictation: () => void;
@@ -46,6 +47,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
   totalUnfamiliar,
   onUpdateDailyCounts,
   onCycleCat,
+  onSelectPetCategory,
   onChangeUnit,
   onStartGameDaily,
   onStartParentDictation,
@@ -58,6 +60,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
 
   const activeBook = getBookById(profile.activeBookId);
   const activeCat = getCatBuddyById(profile.favoriteCatId);
+  const activeTheme = getPetCategoryMeta(activeCat.category);
   const doneToday = profile.completedDates.includes(dictationPlan.today);
 
   const overviewPlan =
@@ -73,9 +76,9 @@ export const HomeHub: React.FC<HomeHubProps> = ({
 
   return (
     <div className="max-w-4xl mx-auto px-3 sm:px-5 py-4 sm:py-6 space-y-4 sm:space-y-5">
-      {/* 首页唯一核心主卡：萌猫陪读 + 今日任务 + 独立题数 + 两大主按钮 */}
-      <section className="citrus-card p-4 sm:p-6 bg-gradient-to-br from-[#FFFDF9] via-[#FFF6EC] to-[#FFECF2] space-y-4 sm:space-y-5">
-        {/* 小猫伴学与问候 */}
+      {/* 首页唯一核心主卡：萌宠陪读 + 主题切换 + 今日任务 + 独立题数 + 两大主按钮 */}
+      <section className={`citrus-card p-4 sm:p-6 bg-gradient-to-br ${activeTheme.heroGradient} space-y-4 sm:space-y-5 transition-colors`}>
+        {/* 萌宠伴学与问候 */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <CatBuddyCard
             catId={activeCat.id}
@@ -84,6 +87,32 @@ export const HomeHub: React.FC<HomeHubProps> = ({
             onSwitchCat={onCycleCat}
             message={greetingText}
           />
+        </div>
+
+        {/* 一键切换 7 大萌宠主题（小猫 / 小狗 / 小羊 / 小松鼠 / 小鸭子 / 小雪人 / 更多） */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          {PET_CATEGORIES.map((cat) => {
+            const isSel = activeCat.category === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => {
+                  sound.pop();
+                  onSelectPetCategory(cat.id);
+                }}
+                className={`px-2.5 py-1 rounded-full border text-xs font-black inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-all ${
+                  isSel
+                    ? `${cat.activeChipClass} shadow-xs`
+                    : 'bg-white/80 border-[#E8D8C3] text-[#5C4E42] hover:bg-white'
+                }`}
+                title={`切换为${cat.label}主题`}
+              >
+                <span>{cat.emoji}</span>
+                <span>{cat.shortLabel}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* 当前教材单元单行横滑切换（绝不换行） */}
@@ -385,7 +414,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           className="citrus-btn citrus-btn-cream py-2.5 px-3 rounded-2xl font-black text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
         >
           <Heart className="w-4 h-4 text-[#E85D75] shrink-0" />
-          <span>猫咖 ({CAT_BUDDIES.length}只)</span>
+          <span>萌宠馆 ({CAT_BUDDIES.length}位)</span>
         </button>
 
         <button

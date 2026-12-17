@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getBookById } from './data/books';
-import { getNextCatBuddy } from './data/cats';
+import { getNextCatBuddy, pickBuddyForCategory, type PetCategory } from './data/cats';
 import { getAllItems, getItemsForScope } from './data/curriculumIndex';
 import type { BookId, ChildProfile, ErrorReason, ReviewRating, StudyItem } from './types';
 import {
@@ -526,6 +526,10 @@ export const App: React.FC = () => {
     updateProfile((p) => ({ ...p, favoriteCatId: getNextCatBuddy(p.favoriteCatId).id }));
   };
 
+  const handleSelectPetCategory = (category: PetCategory) => {
+    updateProfile((p) => ({ ...p, favoriteCatId: pickBuddyForCategory(category, p.favoriteCatId).id }));
+  };
+
   const navigateTab = (tab: NavTab) => {
     if (tab === 'home') setRoute({ name: 'home' });
     else if (tab === 'dictation') {
@@ -597,6 +601,7 @@ export const App: React.FC = () => {
             totalUnfamiliar={unfamiliarItems.length}
             onUpdateDailyCounts={handleUpdateDailyCounts}
             onCycleCat={handleCycleCat}
+            onSelectPetCategory={handleSelectPetCategory}
             onChangeUnit={handleChangeUnit}
             onStartGameDaily={() => {
               setRoute({
