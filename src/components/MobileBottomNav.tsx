@@ -11,8 +11,8 @@ interface MobileBottomNavProps {
 
 const TABS: { key: NavTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { key: 'home', label: '今日', icon: Home },
-  { key: 'dictation', label: '听写卡', icon: ClipboardCheck },
-  { key: 'library', label: '词库拼读', icon: BookOpen },
+  { key: 'dictation', label: '听写', icon: ClipboardCheck },
+  { key: 'library', label: '词库', icon: BookOpen },
   { key: 'orchard', label: '猫咖', icon: Heart },
   { key: 'analytics', label: '学情', icon: BarChart3 }
 ];
@@ -30,12 +30,12 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ active, onNavi
                 sound.click();
                 onNavigate(key);
               }}
-              className={`flex flex-col items-center justify-center py-1 rounded-2xl transition-all ${
+              className={`flex flex-col items-center justify-center py-1 rounded-2xl transition-all whitespace-nowrap ${
                 isActive ? 'bg-[#FFF0DB] text-[#D4560A] font-black' : 'text-[#7A7168] font-bold'
               }`}
             >
-              <Icon className={`w-5 h-5 mb-0.5 ${isActive ? 'text-[#FF832B]' : 'text-[#8A7E72]'}`} />
-              <span className="text-[11px] leading-tight">{label}</span>
+              <Icon className={`w-5 h-5 mb-0.5 shrink-0 ${isActive ? 'text-[#FF832B]' : 'text-[#8A7E72]'}`} />
+              <span className="text-[11px] leading-tight whitespace-nowrap">{label}</span>
             </button>
           );
         })}

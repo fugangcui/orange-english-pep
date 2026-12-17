@@ -125,45 +125,46 @@ export const TextbookLibrary: React.FC<TextbookLibraryProps> = ({
 
   return (
     <div className="max-w-6xl mx-auto px-3 sm:px-5 py-5 space-y-5">
-      {/* 顶部返回与切换 */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
+      {/* 顶部返回与切换（单行不换行） */}
+      <div className="flex items-center justify-between gap-2">
         <button
           onClick={() => {
             sound.click();
             onBack();
           }}
-          className="citrus-btn citrus-btn-cream px-3.5 py-2 rounded-xl font-black text-xs sm:text-sm inline-flex items-center gap-1"
+          className="citrus-btn citrus-btn-cream px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm inline-flex items-center gap-1 whitespace-nowrap shrink-0"
         >
-          <ArrowLeft className="w-4 h-4" /> 返回今日乐园
+          <ArrowLeft className="w-4 h-4 shrink-0" />
+          <span>返回</span>
         </button>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           <button
             onClick={() => {
               sound.click();
               setTab('books');
             }}
-            className={`citrus-btn px-3.5 py-2 rounded-xl font-black text-xs sm:text-sm ${tab === 'books' ? 'citrus-btn-orange' : 'citrus-btn-cream'}`}
+            className={`citrus-btn px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm whitespace-nowrap shrink-0 ${tab === 'books' ? 'citrus-btn-orange' : 'citrus-btn-cream'}`}
           >
-            📚 1~6年级教材词库
+            教材词库
           </button>
           <button
             onClick={() => {
               sound.click();
               setTab('phonics');
             }}
-            className={`citrus-btn px-3.5 py-2 rounded-xl font-black text-xs sm:text-sm ${tab === 'phonics' ? 'citrus-btn-grape' : 'citrus-btn-cream'}`}
+            className={`citrus-btn px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm whitespace-nowrap shrink-0 ${tab === 'phonics' ? 'citrus-btn-grape' : 'citrus-btn-cream'}`}
           >
-            🎧 自然拼读魔法墙
+            自然拼读
           </button>
           <button
             onClick={() => {
               sound.click();
               setTab('custom');
             }}
-            className={`citrus-btn px-3.5 py-2 rounded-xl font-black text-xs sm:text-sm ${tab === 'custom' ? 'citrus-btn-sky' : 'citrus-btn-cream'}`}
+            className={`citrus-btn px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm whitespace-nowrap shrink-0 ${tab === 'custom' ? 'citrus-btn-sky' : 'citrus-btn-cream'}`}
           >
-            ➕ 老师作业导入 ({customItems.length})
+            老师导入 ({customItems.length})
           </button>
         </div>
       </div>
@@ -236,18 +237,18 @@ export const TextbookLibrary: React.FC<TextbookLibraryProps> = ({
               </div>
             </div>
 
-            {/* 单元切换 */}
-            <div className="flex flex-wrap gap-2">
+            {/* 单元切换（单行横滑不换行） */}
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
               <button
                 onClick={() => {
                   sound.click();
                   setSelectedUnit(0);
                 }}
-                className={`citrus-btn px-3 py-1.5 rounded-xl font-black text-xs ${
+                className={`citrus-btn px-3 py-1.5 rounded-xl font-black text-xs whitespace-nowrap shrink-0 ${
                   selectedUnit === 0 ? 'citrus-btn-mint' : 'citrus-btn-cream'
                 }`}
               >
-                全册 ({bookInfo.label})
+                全册 ({bookInfo.shortLabel})
               </button>
               {bookInfo.units.map((u) => (
                 <button
@@ -256,7 +257,7 @@ export const TextbookLibrary: React.FC<TextbookLibraryProps> = ({
                     sound.click();
                     setSelectedUnit(u.unitNumber);
                   }}
-                  className={`citrus-btn px-3 py-1.5 rounded-xl font-black text-xs ${
+                  className={`citrus-btn px-3 py-1.5 rounded-xl font-black text-xs whitespace-nowrap shrink-0 ${
                     selectedUnit === u.unitNumber ? 'citrus-btn-mint' : 'citrus-btn-cream'
                   }`}
                 >
@@ -267,19 +268,19 @@ export const TextbookLibrary: React.FC<TextbookLibraryProps> = ({
 
             {/* 类型筛选 + 一键练本单元 */}
             <div className="pt-2 border-t border-[#F2E6D6] flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                 {[
                   { k: 'all' as const, label: '全部' },
                   { k: 'word' as const, label: '单词' },
                   { k: 'phrase' as const, label: '短语' },
                   { k: 'sentence' as const, label: '句子' },
-                  { k: 'starred' as const, label: '⭐老师重点' },
+                  { k: 'starred' as const, label: '⭐重点' },
                   { k: 'unfamiliar' as const, label: '🔴不熟' }
                 ].map((f) => (
                   <button
                     key={f.k}
                     onClick={() => setKindFilter(f.k)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-black ${
+                    className={`px-2.5 py-1 rounded-lg text-xs font-black whitespace-nowrap shrink-0 ${
                       kindFilter === f.k ? 'bg-[#2D2A32] text-white' : 'bg-[#F8F2E9] text-[#635D6B]'
                     }`}
                   >
@@ -288,7 +289,7 @@ export const TextbookLibrary: React.FC<TextbookLibraryProps> = ({
                 ))}
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex gap-2 shrink-0">
                 <button
                   disabled={filteredBookItems.length === 0}
                   onClick={() => {
@@ -299,9 +300,9 @@ export const TextbookLibrary: React.FC<TextbookLibraryProps> = ({
                       'game'
                     );
                   }}
-                  className="citrus-btn citrus-btn-orange px-3.5 py-1.5 rounded-xl font-black text-xs inline-flex items-center gap-1 disabled:opacity-40"
+                  className="citrus-btn citrus-btn-orange px-3 py-1.5 rounded-xl font-black text-xs inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-40"
                 >
-                  <Gamepad2 className="w-3.5 h-3.5" /> 游戏闯关 ({filteredBookItems.length})
+                  <Gamepad2 className="w-3.5 h-3.5 shrink-0" /> 闯关 ({filteredBookItems.length})
                 </button>
                 <button
                   disabled={filteredBookItems.length === 0}
@@ -313,9 +314,9 @@ export const TextbookLibrary: React.FC<TextbookLibraryProps> = ({
                       'dictation'
                     );
                   }}
-                  className="citrus-btn citrus-btn-mint px-3.5 py-1.5 rounded-xl font-black text-xs inline-flex items-center gap-1 disabled:opacity-40"
+                  className="citrus-btn citrus-btn-mint px-3 py-1.5 rounded-xl font-black text-xs inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-40"
                 >
-                  <ClipboardCheck className="w-3.5 h-3.5" /> 家长听写
+                  <ClipboardCheck className="w-3.5 h-3.5 shrink-0" /> 听写
                 </button>
               </div>
             </div>

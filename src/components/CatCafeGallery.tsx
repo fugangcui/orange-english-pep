@@ -29,26 +29,27 @@ export const CatCafeGallery: React.FC<CatCafeGalleryProps> = ({ profile, onSelec
 
   return (
     <div className="max-w-6xl mx-auto px-3 sm:px-5 py-5 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <button
           onClick={() => {
             sound.click();
             onBack();
           }}
-          className="citrus-btn citrus-btn-cream px-3.5 py-2 rounded-xl font-black text-xs sm:text-sm inline-flex items-center gap-1"
+          className="citrus-btn citrus-btn-cream px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm inline-flex items-center gap-1 whitespace-nowrap shrink-0"
         >
-          <ArrowLeft className="w-4 h-4" /> 返回今日乐园
+          <ArrowLeft className="w-4 h-4 shrink-0" />
+          <span>返回</span>
         </button>
 
-        <div className="flex items-center gap-2">
-          <div className="px-3.5 py-1.5 rounded-full bg-[#FFF0F4] text-[#A83254] font-black text-xs sm:text-sm inline-flex items-center gap-1.5">
-            <Heart className="w-4 h-4 fill-current" />
-            <span>{CAT_BUDDIES.length} 只真实萌猫陪读</span>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div className="px-3 py-1 rounded-full bg-[#FFF0F4] text-[#A83254] font-black text-xs inline-flex items-center gap-1 whitespace-nowrap">
+            <Heart className="w-3.5 h-3.5 fill-current shrink-0" />
+            <span>{CAT_BUDDIES.length}只猫</span>
           </div>
-          <div className="px-3.5 py-1.5 rounded-full bg-[#FFF3D1] text-[#8A5000] font-black text-xs sm:text-sm inline-flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4 text-[#E09600]" />
+          <div className="px-3 py-1 rounded-full bg-[#FFF3D1] text-[#8A5000] font-black text-xs inline-flex items-center gap-1 whitespace-nowrap">
+            <Sparkles className="w-3.5 h-3.5 text-[#E09600] shrink-0" />
             <span>
-              成就：{profile.unlockedBadges.length} / {ORCHARD_BADGES.length}
+              成就 {profile.unlockedBadges.length}/{ORCHARD_BADGES.length}
             </span>
           </div>
         </div>
@@ -134,11 +135,11 @@ export const CatCafeGallery: React.FC<CatCafeGalleryProps> = ({ profile, onSelec
                     onSelectCat(cat.id);
                     englishSpeech.speakEnglish(cat.englishGreeting);
                   }}
-                  className={`w-full citrus-btn py-2 rounded-xl font-black text-xs ${
+                  className={`w-full citrus-btn py-2 px-2 rounded-xl font-black text-xs whitespace-nowrap ${
                     isSelected ? 'citrus-btn-mint' : 'citrus-btn-cream hover:bg-[#FFF0DB]'
                   }`}
                 >
-                  {isSelected ? '✓ 正在陪你学习' : `请 ${cat.name} 陪我学习`}
+                  {isSelected ? '✓ 陪读中' : `选 ${cat.name}`}
                 </button>
               </div>
             );

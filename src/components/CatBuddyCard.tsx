@@ -62,7 +62,7 @@ export const CatBuddyCard: React.FC<CatBuddyCardProps> = ({
           <div className="mt-1.5 flex items-center gap-1">
             {showNameTag && (
               <span
-                className="px-2 py-0.5 rounded-full text-[11px] font-black"
+                className="px-2 py-0.5 rounded-full text-[11px] font-black whitespace-nowrap"
                 style={{ backgroundColor: cat.tagBg, color: cat.tagText }}
               >
                 {cat.breedCn}·{cat.name}
@@ -75,10 +75,10 @@ export const CatBuddyCard: React.FC<CatBuddyCardProps> = ({
                   sound.pop();
                   onSwitchCat();
                 }}
-                className="px-2 py-0.5 rounded-full bg-white border border-[#E5D2B8] text-[11px] font-black text-[#6E563B] hover:bg-[#FFF3DF] inline-flex items-center gap-0.5 transition-colors"
+                className="px-2 py-0.5 rounded-full bg-white border border-[#E5D2B8] text-[11px] font-black text-[#6E563B] hover:bg-[#FFF3DF] inline-flex items-center gap-0.5 whitespace-nowrap transition-colors"
                 title="换一只真实萌猫陪你学习"
               >
-                <RefreshCw className="w-3 h-3" />
+                <RefreshCw className="w-3 h-3 shrink-0" />
                 <span>换猫</span>
               </button>
             )}

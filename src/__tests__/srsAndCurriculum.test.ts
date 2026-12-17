@@ -92,6 +92,21 @@ describe('Orange English PEP - Ebbinghaus SRS & Anti-False-Mastery Engine', () =
     expect(forecast[0].count).toBe(10);
   });
 
+  it('balances words, phrases, and sentences in daily new items from day 1', () => {
+    const scope3A = BUILTIN_PEP_ITEMS.filter((i) => i.bookId === '3A');
+    const plan5 = buildDailyPlan(BUILTIN_PEP_ITEMS, scope3A, {}, day1, 14, 5);
+    expect(plan5.newItems).toHaveLength(5);
+    expect(plan5.newItems.some((i) => i.kind === 'word')).toBe(true);
+    expect(plan5.newItems.some((i) => i.kind === 'phrase')).toBe(true);
+    expect(plan5.newItems.some((i) => i.kind === 'sentence')).toBe(true);
+
+    const plan8 = buildDailyPlan(BUILTIN_PEP_ITEMS, scope3A, {}, day1, 16, 8);
+    expect(plan8.newItems).toHaveLength(8);
+    expect(plan8.newItems.filter((i) => i.kind === 'word').length).toBeGreaterThanOrEqual(3);
+    expect(plan8.newItems.filter((i) => i.kind === 'phrase').length).toBeGreaterThanOrEqual(2);
+    expect(plan8.newItems.filter((i) => i.kind === 'sentence').length).toBeGreaterThanOrEqual(1);
+  });
+
   it('tracks delayed retention & error breakdown accurately', () => {
     const pMap: Record<string, SRSProgress> = {};
     const d0 = '2026-12-01';

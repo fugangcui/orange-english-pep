@@ -143,18 +143,82 @@ export function applyReviewRating(
 }
 
 /**
+ * Pick unseen items with balanced word / phrase / sentence mix (staying aligned with the earliest unlearned unit)
+ * so every single day's study & dictation naturally covers words, phrases, AND sentences!
+ */
+function pickBalancedNewItems(
+  activeItems: StudyItem[],
+  progressMap: Record<string, SRSProgress>,
+  limit: number
+): StudyItem[] {
+  if (limit <= 0) return [];
+
+  const unseen = activeItems.filter((item) => {
+    const p = progressMap[item.id];
+    return !p || p.status === 'new';
+  });
+  if (unseen.length <= limit) return unseen;
+
+  const picked: StudyItem[] = [];
+  const pickedIds = new Set<string>();
+  const take = (item: StudyItem) => {
+    if (!pickedIds.has(item.id) && picked.length < limit) {
+      picked.push(item);
+      pickedIds.add(item.id);
+    }
+  };
+
+  // 1. Starred / custom teacher items always go first
+  for (const item of unseen) {
+    if (progressMap[item.id]?.starred || item.isCustom) {
+      take(item);
+    }
+  }
+  const remaining = limit - picked.length;
+  if (remaining <= 0) return picked;
+
+  // 2. Partition remaining unseen items by kind while preserving unit order
+  const words = unseen.filter((i) => !pickedIds.has(i.id) && i.kind === 'word');
+  const phrases = unseen.filter((i) => !pickedIds.has(i.id) && i.kind === 'phrase');
+  const sentences = unseen.filter((i) => !pickedIds.has(i.id) && i.kind === 'sentence');
+
+  // Target balanced split: ~50% words, ~30% phrases, ~20% sentences (at least 1 phrase when remaining >= 2, 1 sentence when >= 3)
+  let targetPhrases = phrases.length > 0 && remaining >= 2 ? Math.max(1, Math.round(remaining * 0.3)) : 0;
+  let targetSentences = sentences.length > 0 && remaining >= 3 ? Math.max(1, Math.round(remaining * 0.2)) : 0;
+  if (targetPhrases + targetSentences >= remaining) {
+    targetSentences = remaining >= 3 && sentences.length > 0 ? 1 : 0;
+    targetPhrases = Math.min(targetPhrases, Math.max(0, remaining - targetSentences - (words.length > 0 ? 1 : 0)));
+  }
+  const targetWords = Math.max(0, remaining - targetPhrases - targetSentences);
+
+  words.slice(0, targetWords).forEach(take);
+  phrases.slice(0, targetPhrases).forEach(take);
+  sentences.slice(0, targetSentences).forEach(take);
+
+  // 3. Backfill any leftover slots if one kind ran out in the current scope
+  if (picked.length < limit) {
+    for (const item of [...words, ...phrases, ...sentences]) {
+      if (picked.length >= limit) break;
+      take(item);
+    }
+  }
+
+  return picked;
+}
+
+/**
  * Generates today's balanced Ebbinghaus study queue with priority + automatic load throttling:
  * 1. Yesterday's / overdue unfamiliar mistakes (highest priority!)
  * 2. Due reviews (fuzzy / mastered with nextReviewDate <= today)
- * 3. New items from current book/unit (auto-reduced if review load is high to prevent burnout)
+ * 3. Balanced new items (words + phrases + sentences) from current book/unit
  */
 export function buildDailyPlan(
   allItems: StudyItem[],
   activeItems: StudyItem[],
   progressMap: Record<string, SRSProgress>,
   today: string,
-  dailyLimit = 14,
-  dailyNewQuota = 5
+  dailyLimit = 16,
+  dailyNewQuota = 8
 ): DailyPlan {
   const retryErrors: StudyItem[] = [];
   const dueReviews: StudyItem[] = [];
@@ -198,26 +262,18 @@ export function buildDailyPlan(
   if (reviewCount >= dailyLimit) {
     allowedNew = 0;
     wasThrottled = true;
-    throttleMessage = '今天错词和到期复习较饱满，系统已自动暂停派发新词，先把旧词巩固好再轻装上阵！';
+    throttleMessage = '今天错词和到期复习较饱满，已自动暂停派发新词，先把旧词巩固好！';
   } else if (reviewCount >= Math.ceil(dailyLimit * 0.65)) {
     allowedNew = Math.min(dailyNewQuota, Math.max(1, dailyLimit - reviewCount), 2);
     if (allowedNew < dailyNewQuota) {
       wasThrottled = true;
-      throttleMessage = `今天需要复习 ${reviewCount} 项，已贴心把新学数量调减为 ${allowedNew} 项，控制在 15 分钟内防抵触！`;
+      throttleMessage = `今天复习 ${reviewCount} 项，已自动将新学减至 ${allowedNew} 项，轻松控制在 15 分钟内！`;
     }
   } else {
     allowedNew = Math.min(dailyNewQuota, dailyLimit - reviewCount);
   }
 
-  // Pick new items from active scope (teacher-starred custom/unit items first, balanced word/phrase/sentence)
-  const unseenCandidates = activeItems
-    .filter((item) => {
-      const p = progressMap[item.id];
-      return !p || p.status === 'new';
-    })
-    .sort((a, b) => Number(progressMap[b.id]?.starred ?? false) - Number(progressMap[a.id]?.starred ?? false));
-
-  const newItems = unseenCandidates.slice(0, Math.max(0, allowedNew));
+  const newItems = pickBalancedNewItems(activeItems, progressMap, Math.max(0, allowedNew));
   const allQueue = [...cappedRetries, ...cappedReviews, ...newItems];
   const estimatedMinutes = Math.max(3, Math.round(allQueue.length * 1.1));
 

@@ -129,7 +129,7 @@ export const TouchAlphaPad: React.FC<TouchAlphaPadProps> = ({
         </div>
 
         {/* 底部操作行 */}
-        <div className="flex items-center gap-2 pt-1">
+        <div className="flex items-center gap-1.5 sm:gap-2 pt-1">
           <button
             type="button"
             disabled={disabled || !value}
@@ -137,9 +137,9 @@ export const TouchAlphaPad: React.FC<TouchAlphaPadProps> = ({
               sound.click();
               onChange('');
             }}
-            className="citrus-btn citrus-btn-cream h-11 px-3 rounded-xl font-black text-xs sm:text-sm inline-flex items-center gap-1 disabled:opacity-40"
+            className="citrus-btn citrus-btn-cream h-11 px-3 rounded-xl font-black text-xs sm:text-sm inline-flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-40"
           >
-            <RotateCcw className="w-4 h-4" />
+            <RotateCcw className="w-4 h-4 shrink-0" />
             <span>清空</span>
           </button>
 
@@ -149,7 +149,7 @@ export const TouchAlphaPad: React.FC<TouchAlphaPadProps> = ({
               type="button"
               disabled={disabled}
               onClick={() => pushChar(ek)}
-              className="citrus-btn bg-white border-2 border-[#EAD9C3] shadow-[0_3px_0_#DFC8AA] h-11 px-3.5 rounded-xl font-black text-lg text-[#2D2A32]"
+              className="citrus-btn bg-white border-2 border-[#EAD9C3] shadow-[0_3px_0_#DFC8AA] h-11 px-3.5 rounded-xl font-black text-lg text-[#2D2A32] whitespace-nowrap shrink-0"
               title={`输入符号 ${ek}`}
             >
               {ek}
@@ -161,9 +161,9 @@ export const TouchAlphaPad: React.FC<TouchAlphaPadProps> = ({
               type="button"
               disabled={disabled}
               onClick={() => pushChar(' ')}
-              className="citrus-btn citrus-btn-cream h-11 flex-1 rounded-xl font-black text-xs sm:text-sm"
+              className="citrus-btn citrus-btn-cream h-11 px-3 rounded-xl font-black text-xs sm:text-sm whitespace-nowrap shrink-0"
             >
-              空格 Space
+              空格
             </button>
           )}
 
@@ -173,9 +173,9 @@ export const TouchAlphaPad: React.FC<TouchAlphaPadProps> = ({
             onClick={() => {
               if (value.trim()) onSubmit();
             }}
-            className="citrus-btn citrus-btn-orange h-11 flex-1 rounded-xl font-black text-sm sm:text-base disabled:opacity-40"
+            className="citrus-btn citrus-btn-orange h-11 flex-1 rounded-xl font-black text-sm sm:text-base whitespace-nowrap disabled:opacity-40"
           >
-            拼好啦！检查 ✓
+            检查 ✓
           </button>
         </div>
       </div>

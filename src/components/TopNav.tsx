@@ -1,5 +1,17 @@
-import React from 'react';
-import { BookOpen, ChevronDown, Cloud, CloudOff, Home, RefreshCw, Smartphone, Sparkles, Turtle, Volume2, VolumeX } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  BookOpen,
+  ChevronDown,
+  Cloud,
+  CloudOff,
+  Home,
+  RefreshCw,
+  Settings,
+  Smartphone,
+  Turtle,
+  Volume2,
+  VolumeX
+} from 'lucide-react';
 import { getBookById } from '../data/books';
 import { getCatBuddyById } from '../data/cats';
 import type { AppSettings, ChildProfile } from '../types';
@@ -19,7 +31,6 @@ interface TopNavProps {
   onToggleSpeed: () => void;
   onToggleSound: () => void;
   onOpenInstall: () => void;
-  onOpenAnalytics: () => void;
 }
 
 export const TopNav: React.FC<TopNavProps> = ({
@@ -34,45 +45,57 @@ export const TopNav: React.FC<TopNavProps> = ({
   onToggleAccent,
   onToggleSpeed,
   onToggleSound,
-  onOpenInstall,
-  onOpenAnalytics
+  onOpenInstall
 }) => {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
   const activeBook = getBookById(profile.activeBookId);
   const activeCat = getCatBuddyById(profile.favoriteCatId);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
+
   return (
     <header className="no-print sticky top-0 z-40 bg-[#FFFBF4]/95 backdrop-blur-md border-b-2 border-[#F2E3CE] safe-top">
-      <div className="max-w-6xl mx-auto px-2.5 sm:px-5 py-2 flex items-center justify-between gap-1.5 sm:gap-2">
-        {/* 左侧：品牌 / 返回 + 使用人切换 + 教材年级切换 */}
+      <div className="max-w-4xl mx-auto px-3 sm:px-5 py-2 flex items-center justify-between gap-2">
+        {/* 左侧：首页返回 + 小猫档案 + 教材年级（精简仅留核心） */}
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-          {showHomeBtn ? (
+          {showHomeBtn && (
             <button
               onClick={() => {
                 sound.click();
                 onGoHome();
               }}
-              className="citrus-btn citrus-btn-cream px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl font-black text-xs sm:text-sm inline-flex items-center gap-1 shrink-0"
+              className="citrus-btn citrus-btn-cream px-2.5 py-1.5 rounded-xl font-black text-xs sm:text-sm inline-flex items-center gap-1 whitespace-nowrap shrink-0"
             >
-              <Home className="w-4 h-4 text-[#FF832B]" />
-              <span className="hidden sm:inline">今日乐园</span>
-              <span className="sm:hidden">首页</span>
+              <Home className="w-4 h-4 text-[#FF832B] shrink-0" />
+              <span>首页</span>
             </button>
-          ) : (
-            <img
-              src={`${import.meta.env.BASE_URL}${activeCat.photo}`}
-              alt={`${activeCat.breedCn} ${activeCat.name}`}
-              className="hidden sm:block w-9 h-9 rounded-xl object-cover border-2 border-[#EEDBC2] shadow-sm shrink-0"
-            />
           )}
 
-          {/* 使用人切换胶囊 */}
           <button
             onClick={() => {
               sound.pop();
               onOpenSwitcher('profiles');
             }}
-            className="citrus-btn bg-[#FFF3D1] border-2 border-[#F5C656] px-2 sm:px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm text-[#6E4400] inline-flex items-center gap-1.5 min-w-0 max-w-[125px] sm:max-w-[175px]"
-            title="切换使用人或添加新孩子档案"
+            className="citrus-btn bg-[#FFF4DC] border-2 border-[#F3C969] px-2.5 py-1.5 rounded-xl font-black text-xs sm:text-sm text-[#6E4400] inline-flex items-center gap-1.5 min-w-0 max-w-[120px] sm:max-w-[175px] whitespace-nowrap"
+            title="切换使用人或添加新档案"
           >
             <img
               src={`${import.meta.env.BASE_URL}${activeCat.photo}`}
@@ -81,21 +104,20 @@ export const TopNav: React.FC<TopNavProps> = ({
             />
             <span className="truncate">{profile.name}</span>
             {profileCount > 1 && (
-              <span className="hidden md:inline text-[10px] bg-white/80 px-1.5 py-0.5 rounded-full text-[#B86E00] shrink-0">
+              <span className="hidden sm:inline text-[10px] bg-white/80 px-1.5 py-0.5 rounded-full text-[#B86E00] shrink-0">
                 {profileCount}人
               </span>
             )}
             <ChevronDown className="w-3.5 h-3.5 text-[#B86E00] shrink-0" />
           </button>
 
-          {/* 教材/年级切换胶囊 */}
           <button
             onClick={() => {
               sound.pop();
               onOpenSwitcher('textbook');
             }}
-            className="citrus-btn bg-[#FFF0E2] border-2 border-[#FFB87A] px-2 sm:px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm text-[#B84A07] inline-flex items-center gap-1 shrink-0"
-            title="选择同步教材与年级（人教版 1~6 年级 12 册）"
+            className="citrus-btn bg-[#FFF0E2] border-2 border-[#FFB87A] px-2.5 py-1.5 rounded-xl font-black text-xs sm:text-sm text-[#B84A07] inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+            title="选择同步教材与年级"
           >
             <BookOpen className="w-3.5 h-3.5 text-[#FF832B] shrink-0" />
             <span className="sm:hidden">{activeBook.shortLabel}</span>
@@ -106,60 +128,14 @@ export const TopNav: React.FC<TopNavProps> = ({
           </button>
         </div>
 
-        {/* 右侧控制组 */}
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          {/* 英美口音切换 */}
-          <button
-            onClick={() => {
-              sound.click();
-              onToggleAccent();
-            }}
-            className="citrus-btn citrus-btn-cream px-2 sm:px-2.5 py-1.5 rounded-xl font-black text-xs"
-            title="切换美式/英式发音"
-          >
-            <span className="sm:hidden">{settings.accent === 'en-US' ? '🇺🇸' : '🇬🇧'}</span>
-            <span className="hidden sm:inline">{settings.accent === 'en-US' ? '🇺🇸 美音' : '🇬🇧 英音'}</span>
-          </button>
-
-          {/* 慢速开关 */}
-          <button
-            onClick={() => {
-              sound.click();
-              onToggleSpeed();
-            }}
-            className={`citrus-btn p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl font-black text-xs inline-flex items-center gap-1 ${
-              settings.speechSpeed === 'slow'
-                ? 'bg-[#E6F9F1] border-2 border-[#24B47E] text-[#127A55]'
-                : 'citrus-btn-cream'
-            }`}
-            title="切换听写朗读语速（正常 / 0.68倍慢速）"
-            aria-label="切换语速"
-          >
-            <Turtle className="w-4 h-4" />
-            <span className="hidden md:inline">{settings.speechSpeed === 'slow' ? '慢速开' : '正常速'}</span>
-          </button>
-
-          {/* 音效 */}
-          <button
-            onClick={onToggleSound}
-            className="citrus-btn citrus-btn-cream p-1.5 sm:p-2 rounded-xl"
-            aria-label="切换音效"
-            title={settings.soundEnabled ? '关闭游戏音效' : '开启游戏音效'}
-          >
-            {settings.soundEnabled ? (
-              <Volume2 className="w-4 h-4 text-[#24B47E]" />
-            ) : (
-              <VolumeX className="w-4 h-4 text-[#9A8F83]" />
-            )}
-          </button>
-
-          {/* 云端同步状态按钮 */}
+        {/* 右侧：云同步 + 极简设置收纳菜单 */}
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             onClick={() => {
               sound.pop();
               onOpenCloudSync();
             }}
-            className={`citrus-btn p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl font-black text-xs inline-flex items-center gap-1 ${
+            className={`citrus-btn px-2.5 py-1.5 rounded-xl font-black text-xs inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${
               syncStatus === 'synced'
                 ? 'bg-[#E6F9F1] border-2 border-[#7EDAB7] text-[#127A55]'
                 : syncStatus === 'syncing'
@@ -169,26 +145,18 @@ export const TopNav: React.FC<TopNavProps> = ({
                     : 'citrus-btn-cream'
             }`}
             aria-label="云端同步"
-            title={
-              syncStatus === 'synced'
-                ? '已开启 Cloudflare 云端实时同步'
-                : syncStatus === 'syncing'
-                  ? '正在同步到云端…'
-                  : syncStatus === 'offline' || syncStatus === 'error'
-                    ? '云端同步待重试（点此查看）'
-                    : '开启手机 & iPad 云端同步'
-            }
+            title="手机与 iPad 云端同步"
           >
             {syncStatus === 'syncing' ? (
-              <RefreshCw className="w-4 h-4 animate-spin" />
+              <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
             ) : syncStatus === 'offline' || syncStatus === 'error' ? (
-              <CloudOff className="w-4 h-4" />
+              <CloudOff className="w-4 h-4 shrink-0" />
             ) : (
-              <Cloud className="w-4 h-4" />
+              <Cloud className="w-4 h-4 shrink-0" />
             )}
-            <span className="hidden lg:inline">
+            <span className="hidden sm:inline">
               {syncStatus === 'synced'
-                ? '已云同步'
+                ? '已同步'
                 : syncStatus === 'syncing'
                   ? '同步中'
                   : syncStatus === 'offline' || syncStatus === 'error'
@@ -197,32 +165,92 @@ export const TopNav: React.FC<TopNavProps> = ({
             </span>
           </button>
 
-          {/* 装到手机/iPad */}
-          <button
-            onClick={() => {
-              sound.pop();
-              onOpenInstall();
-            }}
-            className="citrus-btn bg-[#EAF4FF] border-2 border-[#BBD9FB] text-[#2262AD] p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl font-black text-xs inline-flex items-center gap-1"
-            aria-label="安装到手机或iPad"
-            title="添加到手机/iPad 主屏幕全屏使用"
-          >
-            <Smartphone className="w-4 h-4" />
-            <span className="hidden lg:inline">装到桌面</span>
-          </button>
+          {/* 收纳次要设置（发音 / 语速 / 音效 / 装到桌面） */}
+          <div className="relative" ref={menuRef}>
+            <button
+              onClick={() => {
+                sound.click();
+                setMenuOpen((o) => !o);
+              }}
+              className={`citrus-btn p-2 rounded-xl whitespace-nowrap shrink-0 ${
+                menuOpen ? 'bg-[#FFF0DB] border-2 border-[#FFB87A] text-[#B84A07]' : 'citrus-btn-cream'
+              }`}
+              aria-label="发音与更多设置"
+              title="发音、语速、音效与安装到桌面"
+            >
+              <Settings className="w-4 h-4" />
+            </button>
 
-          {/* 星星积分（平板/电脑展示，手机在首页卡片与果园查看） */}
-          <button
-            onClick={() => {
-              sound.click();
-              onOpenAnalytics();
-            }}
-            className="hidden md:inline-flex citrus-btn bg-[#FFF3D1] border-2 border-[#F5C656] px-2.5 py-1.5 rounded-xl items-center gap-1 font-black text-xs text-[#6E4400]"
-            title="学情分析与档案管理"
-          >
-            <Sparkles className="w-3.5 h-3.5 fill-[#FFB703] text-[#FFB703]" />
-            <span>{profile.stars}</span>
-          </button>
+            {menuOpen && (
+              <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white border-2 border-[#EAD9C3] shadow-xl p-2 space-y-1 z-50 animate-pop">
+                <button
+                  onClick={() => {
+                    sound.click();
+                    onToggleAccent();
+                  }}
+                  className="w-full px-3 py-2.5 rounded-xl hover:bg-[#FFF8EC] flex items-center justify-between text-xs font-black text-[#2D2A32] whitespace-nowrap"
+                >
+                  <span>🗣️ 朗读口音</span>
+                  <span className="px-2 py-0.5 rounded-full bg-[#FFF0DB] text-[#B84A07]">
+                    {settings.accent === 'en-US' ? '🇺🇸 美音' : '🇬🇧 英音'}
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    sound.click();
+                    onToggleSpeed();
+                  }}
+                  className="w-full px-3 py-2.5 rounded-xl hover:bg-[#FFF8EC] flex items-center justify-between text-xs font-black text-[#2D2A32] whitespace-nowrap"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <Turtle className="w-4 h-4 text-[#24B47E]" />
+                    <span>听写语速</span>
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full ${
+                      settings.speechSpeed === 'slow'
+                        ? 'bg-[#E6F9F1] text-[#127A55]'
+                        : 'bg-[#F3ECE1] text-[#6E6358]'
+                    }`}
+                  >
+                    {settings.speechSpeed === 'slow' ? '慢速' : '正常'}
+                  </span>
+                </button>
+
+                <button
+                  onClick={onToggleSound}
+                  className="w-full px-3 py-2.5 rounded-xl hover:bg-[#FFF8EC] flex items-center justify-between text-xs font-black text-[#2D2A32] whitespace-nowrap"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    {settings.soundEnabled ? (
+                      <Volume2 className="w-4 h-4 text-[#24B47E]" />
+                    ) : (
+                      <VolumeX className="w-4 h-4 text-[#9A8F83]" />
+                    )}
+                    <span>游戏音效</span>
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-[#F3ECE1] text-[#6E6358]">
+                    {settings.soundEnabled ? '已开启' : '已关闭'}
+                  </span>
+                </button>
+
+                <div className="border-t border-[#F1E4D1] my-1" />
+
+                <button
+                  onClick={() => {
+                    sound.pop();
+                    setMenuOpen(false);
+                    onOpenInstall();
+                  }}
+                  className="w-full px-3 py-2.5 rounded-xl hover:bg-[#EAF4FF] flex items-center gap-2 text-xs font-black text-[#1D5F96] whitespace-nowrap"
+                >
+                  <Smartphone className="w-4 h-4 shrink-0" />
+                  <span>安装到手机 / iPad 桌面</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </header>

@@ -297,9 +297,9 @@ export const GameAdventure: React.FC<GameAdventureProps> = ({
             englishSpeech.stop();
             onExit();
           }}
-          className="citrus-btn citrus-btn-cream px-3 py-2 rounded-xl font-black text-xs sm:text-sm inline-flex items-center gap-1"
+          className="citrus-btn citrus-btn-cream px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm inline-flex items-center gap-1 whitespace-nowrap shrink-0"
         >
-          <ArrowLeft className="w-4 h-4" /> 退出
+          <ArrowLeft className="w-4 h-4 shrink-0" /> 退出
         </button>
 
         <div className="flex-1 flex items-center gap-2">
@@ -357,10 +357,10 @@ export const GameAdventure: React.FC<GameAdventureProps> = ({
                   sound.pop();
                   setPhase('play');
                 }}
-                className="citrus-btn citrus-btn-orange px-7 py-3.5 rounded-2xl font-black text-base inline-flex items-center gap-2"
+                className="citrus-btn citrus-btn-orange px-7 py-3.5 rounded-2xl font-black text-base inline-flex items-center gap-2 whitespace-nowrap"
               >
-                <span>读熟啦！马上拼读挑战</span>
-                <ArrowRight className="w-5 h-5" />
+                <span>读熟了，开始挑战</span>
+                <ArrowRight className="w-5 h-5 shrink-0" />
               </button>
             </div>
           </div>
@@ -389,9 +389,9 @@ export const GameAdventure: React.FC<GameAdventureProps> = ({
                       setTyped('');
                       setResultState('idle');
                     }}
-                    className="citrus-btn citrus-btn-cream px-2.5 py-1 rounded-xl font-black text-xs"
+                    className="citrus-btn citrus-btn-cream px-2.5 py-1 rounded-xl font-black text-xs whitespace-nowrap"
                   >
-                    {playKind === 'chunks' ? '切换全字母拼写' : '切换音节拼图'}
+                    {playKind === 'chunks' ? '全字母拼写' : '音节拼图'}
                   </button>
                 )}
 
@@ -401,10 +401,10 @@ export const GameAdventure: React.FC<GameAdventureProps> = ({
                     setHintLevel((h) => Math.min(3, h + 1));
                   }}
                   disabled={hintLevel >= 3 || resultState === 'correct'}
-                  className="citrus-btn bg-[#F3EEFF] border-2 border-[#D4C2FF] text-[#533899] px-3 py-1 rounded-xl font-black text-xs inline-flex items-center gap-1 disabled:opacity-40"
+                  className="citrus-btn bg-[#F3EEFF] border-2 border-[#D4C2FF] text-[#533899] px-3 py-1 rounded-xl font-black text-xs inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-40"
                 >
-                  <HelpCircle className="w-3.5 h-3.5" />
-                  <span>拼读提示 ({hintLevel}/3)</span>
+                  <HelpCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>提示 ({hintLevel}/3)</span>
                 </button>
               </div>
             </div>
@@ -416,18 +416,18 @@ export const GameAdventure: React.FC<GameAdventureProps> = ({
                 <button
                   type="button"
                   onClick={() => englishSpeech.speakEnglish(current.english, 'normal')}
-                  className="citrus-btn citrus-btn-orange px-4 py-2 rounded-xl font-black text-sm inline-flex items-center gap-1.5"
+                  className="citrus-btn citrus-btn-orange px-4 py-2 rounded-xl font-black text-sm inline-flex items-center gap-1.5 whitespace-nowrap"
                 >
-                  <Volume2 className="w-4 h-4" />
-                  <span>听英文发音</span>
+                  <Volume2 className="w-4 h-4 shrink-0" />
+                  <span>听发音</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => englishSpeech.speakEnglish(current.english, 'slow')}
-                  className="citrus-btn citrus-btn-cream px-3.5 py-2 rounded-xl font-black text-sm inline-flex items-center gap-1.5"
+                  className="citrus-btn citrus-btn-cream px-3.5 py-2 rounded-xl font-black text-sm inline-flex items-center gap-1.5 whitespace-nowrap"
                 >
-                  <Turtle className="w-4 h-4 text-[#24B47E]" />
-                  <span>慢速听写</span>
+                  <Turtle className="w-4 h-4 text-[#24B47E] shrink-0" />
+                  <span>慢读</span>
                 </button>
               </div>
             </div>
@@ -528,17 +528,17 @@ export const GameAdventure: React.FC<GameAdventureProps> = ({
                       sound.click();
                       setPickedIndices([]);
                     }}
-                    className="citrus-btn citrus-btn-cream px-4 py-2.5 rounded-xl font-black text-sm inline-flex items-center gap-1 disabled:opacity-40"
+                    className="citrus-btn citrus-btn-cream px-4 py-2.5 rounded-xl font-black text-sm inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-40"
                   >
-                    <RotateCcw className="w-4 h-4" /> 重拼
+                    <RotateCcw className="w-4 h-4 shrink-0" /> 重拼
                   </button>
                   <button
                     type="button"
                     disabled={pickedIndices.length === 0 || resultState === 'correct'}
                     onClick={submitTiles}
-                    className="citrus-btn citrus-btn-orange px-7 py-2.5 rounded-xl font-black text-base disabled:opacity-40"
+                    className="citrus-btn citrus-btn-orange px-7 py-2.5 rounded-xl font-black text-base whitespace-nowrap disabled:opacity-40"
                   >
-                    拼好啦！检查 ✓
+                    检查答案 ✓
                   </button>
                 </div>
               </div>

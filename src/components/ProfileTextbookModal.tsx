@@ -80,21 +80,21 @@ export const ProfileTextbookModal: React.FC<ProfileTextbookModalProps> = ({
       <div className="w-full sm:max-w-2xl max-h-[88vh] overflow-y-auto bg-[#FFFBF4] rounded-t-3xl sm:rounded-3xl border-t-2 sm:border-2 border-[#EAD9C3] shadow-2xl p-4 sm:p-6 space-y-4 animate-pop">
         {/* 顶部标签栏与关闭 */}
         <div className="flex items-center justify-between gap-2 sticky top-0 bg-[#FFFBF4]/95 backdrop-blur-xs pb-2 border-b border-[#F1E4D1] z-10">
-          <div className="flex items-center gap-1.5 bg-[#F5ECDF] p-1 rounded-2xl">
+          <div className="flex items-center gap-1 bg-[#F5ECDF] p-1 rounded-2xl">
             <button
               onClick={() => {
                 sound.click();
                 setTab('textbook');
                 setToast(null);
               }}
-              className={`px-3 sm:px-4 py-2 rounded-xl font-black text-xs sm:text-sm inline-flex items-center gap-1.5 transition-all ${
+              className={`px-3 sm:px-4 py-2 rounded-xl font-black text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap transition-all ${
                 tab === 'textbook'
                   ? 'bg-[#FF832B] text-white shadow-sm'
                   : 'text-[#635D6B] hover:text-[#2D2A32]'
               }`}
             >
-              <BookOpen className="w-4 h-4" />
-              <span>选择教材 / 年级</span>
+              <BookOpen className="w-4 h-4 shrink-0" />
+              <span>选教材 / 年级</span>
             </button>
             <button
               onClick={() => {
@@ -102,14 +102,14 @@ export const ProfileTextbookModal: React.FC<ProfileTextbookModalProps> = ({
                 setTab('profiles');
                 setToast(null);
               }}
-              className={`px-3 sm:px-4 py-2 rounded-xl font-black text-xs sm:text-sm inline-flex items-center gap-1.5 transition-all ${
+              className={`px-3 sm:px-4 py-2 rounded-xl font-black text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap transition-all ${
                 tab === 'profiles'
                   ? 'bg-[#FF832B] text-white shadow-sm'
                   : 'text-[#635D6B] hover:text-[#2D2A32]'
               }`}
             >
-              <Users className="w-4 h-4" />
-              <span>切换使用人 ({profiles.length})</span>
+              <Users className="w-4 h-4 shrink-0" />
+              <span>使用人 ({profiles.length})</span>
             </button>
           </div>
 
@@ -251,11 +251,11 @@ export const ProfileTextbookModal: React.FC<ProfileTextbookModalProps> = ({
                     sound.click();
                     onChangeUnit(0);
                   }}
-                  className={`citrus-btn px-3 py-1.5 rounded-xl font-black text-xs ${
+                  className={`citrus-btn px-3 py-1.5 rounded-xl font-black text-xs whitespace-nowrap ${
                     activeProfile.activeUnitNumber === 0 ? 'citrus-btn-mint' : 'citrus-btn-cream'
                   }`}
                 >
-                  全部单元（整册）
+                  全部单元
                 </button>
                 {activeBook.units.map((u) => (
                   <button
@@ -264,7 +264,7 @@ export const ProfileTextbookModal: React.FC<ProfileTextbookModalProps> = ({
                       sound.click();
                       onChangeUnit(u.unitNumber);
                     }}
-                    className={`citrus-btn px-3 py-1.5 rounded-xl font-black text-xs ${
+                    className={`citrus-btn px-3 py-1.5 rounded-xl font-black text-xs whitespace-nowrap ${
                       activeProfile.activeUnitNumber === u.unitNumber ? 'citrus-btn-mint' : 'citrus-btn-cream'
                     }`}
                   >

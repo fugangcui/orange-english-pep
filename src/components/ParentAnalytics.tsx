@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   ArrowLeft,
+  Calendar,
   Cloud,
   Download,
   Edit3,
@@ -23,6 +24,7 @@ interface ParentAnalyticsProps {
   activeProfile: ChildProfile;
   allItems: StudyItem[];
   dailyItems: StudyItem[];
+  forecast: { date: string; dayLabel: string; count: number; errorCount: number }[];
   today: string;
   dayOffset: number;
   onSimulateNextDay: () => void;
@@ -48,6 +50,7 @@ export const ParentAnalytics: React.FC<ParentAnalyticsProps> = ({
   activeProfile,
   allItems,
   dailyItems,
+  forecast,
   today,
   dayOffset,
   onSimulateNextDay,
@@ -102,22 +105,23 @@ export const ParentAnalytics: React.FC<ParentAnalyticsProps> = ({
 
   return (
     <div className="max-w-6xl mx-auto px-3 sm:px-5 py-5 space-y-5">
-      <div className="no-print flex flex-wrap items-center justify-between gap-2.5">
+      <div className="no-print flex items-center justify-between gap-2">
         <button
           onClick={() => {
             sound.click();
             onBack();
           }}
-          className="citrus-btn citrus-btn-cream px-3.5 py-2 rounded-xl font-black text-xs sm:text-sm inline-flex items-center gap-1"
+          className="citrus-btn citrus-btn-cream px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm inline-flex items-center gap-1 whitespace-nowrap shrink-0"
         >
-          <ArrowLeft className="w-4 h-4" /> 返回今日乐园
+          <ArrowLeft className="w-4 h-4 shrink-0" />
+          <span>返回</span>
         </button>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {[
-            { k: 'overview' as const, label: '📊 学情 & 错因诊断' },
-            { k: 'print' as const, label: '🖨️ A4 四线三格听写单' },
-            { k: 'profiles' as const, label: '👤 档案 / 控量 / 备份' }
+            { k: 'overview' as const, label: '学情分析' },
+            { k: 'print' as const, label: '听写单打印' },
+            { k: 'profiles' as const, label: '档案与云同步' }
           ].map((t) => (
             <button
               key={t.k}
@@ -125,7 +129,7 @@ export const ParentAnalytics: React.FC<ParentAnalyticsProps> = ({
                 sound.click();
                 setTab(t.k);
               }}
-              className={`citrus-btn px-3.5 py-2 rounded-xl font-black text-xs sm:text-sm ${
+              className={`citrus-btn px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm whitespace-nowrap shrink-0 ${
                 tab === t.k ? 'citrus-btn-grape' : 'citrus-btn-cream'
               }`}
             >
@@ -178,6 +182,30 @@ export const ParentAnalytics: React.FC<ParentAnalyticsProps> = ({
               <div className="text-[11px] font-bold text-[#8A7148]">
                 累计打卡 {activeProfile.completedDates.length} 天
               </div>
+            </div>
+          </div>
+
+          {/* 艾宾浩斯未来 7 天记忆曲线预报（从首页移入家长学情，更清爽） */}
+          <div className="citrus-card p-4 sm:p-5 bg-white space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-1">
+              <h3 className="font-black text-base sm:text-lg text-[#2D2A32] flex items-center gap-1.5">
+                <Calendar className="w-4 h-4 text-[#FF832B]" />
+                <span>未来 7 天艾宾浩斯复习预报</span>
+              </h3>
+              <span className="text-[11px] font-bold text-[#8A7E72]">红灯明天必测 · 黄灯2天 · 绿灯4→30天</span>
+            </div>
+            <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+              {forecast.map((day, i) => (
+                <div
+                  key={day.date}
+                  className={`rounded-xl border-2 py-2 px-1 text-center ${
+                    i === 0 ? 'bg-[#FFF3E0] border-[#FF9B42]' : 'bg-[#FFFDF8] border-[#EFE3D2]'
+                  }`}
+                >
+                  <div className="text-[10px] sm:text-xs font-black text-[#6E6358] whitespace-nowrap">{day.dayLabel}</div>
+                  <div className="text-base sm:text-xl font-black text-[#2D2A32] mt-0.5">{day.count}</div>
+                </div>
+              ))}
             </div>
           </div>
 

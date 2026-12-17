@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getBookById } from './data/books';
 import { getNextCatBuddy } from './data/cats';
 import { getAllItems, getItemsForScope } from './data/curriculumIndex';
 import type { BookId, ChildProfile, ErrorReason, ReviewRating, StudyItem } from './types';
@@ -297,6 +298,9 @@ export const App: React.FC = () => {
     () => getItemsForScope(allItems, activeProfile.activeBookId, activeProfile.activeUnitNumber),
     [allItems, activeProfile.activeBookId, activeProfile.activeUnitNumber]
   );
+  const activeBook = useMemo(() => getBookById(activeProfile.activeBookId), [activeProfile.activeBookId]);
+  const activeScopeLabel =
+    activeProfile.activeUnitNumber > 0 ? `${activeBook.shortLabel} U${activeProfile.activeUnitNumber}` : `${activeBook.shortLabel} 全册`;
 
   const dailyPlan = useMemo(
     () =>
@@ -503,21 +507,15 @@ export const App: React.FC = () => {
           }))
         }
         onOpenInstall={() => setShowInstall(true)}
-        onOpenAnalytics={() => setRoute({ name: 'analytics' })}
       />
 
       <main className={`flex-1 ${isFocusMode ? 'pb-10' : 'pb-24 md:pb-12'}`}>
         {route.name === 'home' && (
           <HomeHub
             profile={activeProfile}
-            profileCount={state.profiles.length}
             plan={dailyPlan}
-            forecast={forecast}
             totalUnfamiliar={unfamiliarItems.length}
-            onOpenSwitcher={(tab) => setSwitcherTab(tab)}
-            onSelectCat={handleSelectCat}
             onCycleCat={handleCycleCat}
-            onChangeBook={handleChangeBook}
             onChangeUnit={handleChangeUnit}
             onStartGameDaily={() => {
               setRoute({
@@ -576,6 +574,8 @@ export const App: React.FC = () => {
             childName={activeProfile.name}
             catId={activeProfile.favoriteCatId}
             items={route.items}
+            scopeItems={activeScopeItems}
+            scopeLabel={activeScopeLabel}
             progressMap={activeProfile.progress}
             today={today}
             onRateItem={handleRateItem}
@@ -640,6 +640,7 @@ export const App: React.FC = () => {
             activeProfile={activeProfile}
             allItems={allItems}
             dailyItems={dailyPlan.allQueue.length > 0 ? dailyPlan.allQueue : activeScopeItems.slice(0, 10)}
+            forecast={forecast}
             today={today}
             dayOffset={dayOffset}
             onSimulateNextDay={() => setDayOffset((d) => d + 1)}
