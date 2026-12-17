@@ -2,7 +2,10 @@ import type { ChildProfile, ErrorLogEntry, SRSProgress, StudyItem } from '../typ
 import type { PersistedState } from './storage';
 
 export const DEFAULT_SYNC_API_URL =
-  import.meta.env.VITE_SYNC_API_URL || 'https://meow-sync.thebesttools.net';
+  import.meta.env.VITE_SYNC_API_URL ||
+  (typeof window !== 'undefined' && window.location.hostname === 'meow.thebesttools.net'
+    ? window.location.origin
+    : 'https://meow-sync.thebesttools.net');
 
 const SYNC_CONFIG_KEY = 'meow_english_sync_config_v1';
 

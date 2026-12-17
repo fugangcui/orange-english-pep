@@ -23,7 +23,7 @@ interface CloudSyncModalProps {
 function formatCloudError(e: unknown, fallback: string): string {
   const msg = e instanceof Error ? e.message : typeof e === 'string' ? e : '';
   if (/failed to fetch|load failed|networkerror|network request failed/i.test(msg)) {
-    return '连接云端同步失败，请检查网络连接后重试（服务域名：meow-sync.thebesttools.net）';
+    return '连接云端同步失败，请检查网络连接后重试（服务域名：meow.thebesttools.net）';
   }
   return msg || fallback;
 }

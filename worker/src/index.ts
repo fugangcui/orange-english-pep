@@ -8,8 +8,13 @@ interface D1Database {
   prepare(query: string): D1PreparedStatement;
 }
 
+interface Fetcher {
+  fetch(request: Request): Promise<Response>;
+}
+
 export interface Env {
   DB: D1Database;
+  ASSETS?: Fetcher;
 }
 
 interface SyncRow {
@@ -32,6 +37,8 @@ const MAX_PAYLOAD_BYTES = 512 * 1024; // 512 KB cap per family state
 const MAX_TTS_TEXT_LEN = 240;
 
 const ALLOWED_ORIGINS = new Set([
+  'https://meow.thebesttools.net',
+  'https://meow-sync.thebesttools.net',
   'https://fugangcui.github.io',
   'http://localhost:5173',
   'http://127.0.0.1:5173',
@@ -183,6 +190,9 @@ export default {
     }
 
     if (url.pathname !== '/api/sync') {
+      if (env.ASSETS) {
+        return env.ASSETS.fetch(request);
+      }
       return jsonResponse(request, { error: 'Not found' }, 404);
     }
 
