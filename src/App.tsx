@@ -23,7 +23,8 @@ import {
   buildDailyPlan,
   computeRetentionAnalytics,
   createInitialProgress,
-  getTodayStr
+  getTodayStr,
+  setItemExcluded
 } from './utils/srs';
 import { createProfile, loadState, saveState, type PersistedState } from './utils/storage';
 import { CatCafeGallery } from './components/CatCafeGallery';
@@ -298,6 +299,10 @@ export const App: React.FC = () => {
     () => getItemsForScope(allItems, activeProfile.activeBookId, activeProfile.activeUnitNumber),
     [allItems, activeProfile.activeBookId, activeProfile.activeUnitNumber]
   );
+  const activeLearnableScopeItems = useMemo(
+    () => activeScopeItems.filter((it) => !activeProfile.progress[it.id]?.excluded),
+    [activeScopeItems, activeProfile.progress]
+  );
   const activeBook = useMemo(() => getBookById(activeProfile.activeBookId), [activeProfile.activeBookId]);
   const activeScopeLabel =
     activeProfile.activeUnitNumber > 0 ? `${activeBook.shortLabel} U${activeProfile.activeUnitNumber}` : `${activeBook.shortLabel} 全册`;
@@ -321,7 +326,11 @@ export const App: React.FC = () => {
   );
 
   const unfamiliarItems = useMemo(
-    () => allItems.filter((it) => activeProfile.progress[it.id]?.status === 'unfamiliar'),
+    () =>
+      allItems.filter((it) => {
+        const p = activeProfile.progress[it.id];
+        return p?.status === 'unfamiliar' && !p.excluded;
+      }),
     [allItems, activeProfile.progress]
   );
 
@@ -365,6 +374,36 @@ export const App: React.FC = () => {
           ...p.progress,
           [itemId]: { ...prev, starred: !prev.starred }
         }
+      };
+    });
+  };
+
+  const handleToggleExcluded = (itemId: string, forceExcluded?: boolean) => {
+    const nowIso = new Date().toISOString();
+    updateProfile((p) => {
+      const prev = p.progress[itemId];
+      const nextVal = forceExcluded !== undefined ? forceExcluded : !prev?.excluded;
+      return {
+        ...p,
+        progress: {
+          ...p.progress,
+          [itemId]: setItemExcluded(prev, itemId, nextVal, today, nowIso)
+        }
+      };
+    });
+  };
+
+  const handleBatchSetExcluded = (itemIds: string[], excluded: boolean) => {
+    if (itemIds.length === 0) return;
+    const nowIso = new Date().toISOString();
+    updateProfile((p) => {
+      const nextProg = { ...p.progress };
+      for (const id of itemIds) {
+        nextProg[id] = setItemExcluded(nextProg[id], id, excluded, today, nowIso);
+      }
+      return {
+        ...p,
+        progress: nextProg
       };
     });
   };
@@ -464,7 +503,7 @@ export const App: React.FC = () => {
   const navigateTab = (tab: NavTab) => {
     if (tab === 'home') setRoute({ name: 'home' });
     else if (tab === 'dictation') {
-      const list = dailyPlan.allQueue.length > 0 ? dailyPlan.allQueue : activeScopeItems.slice(0, 10);
+      const list = dailyPlan.allQueue.length > 0 ? dailyPlan.allQueue : activeLearnableScopeItems.slice(0, 10);
       setRoute({ name: 'dictation', items: list, key: Date.now() });
     } else if (tab === 'library') setRoute({ name: 'library', tab: 'books' });
     else if (tab === 'orchard') setRoute({ name: 'orchard' });
@@ -574,12 +613,13 @@ export const App: React.FC = () => {
             childName={activeProfile.name}
             catId={activeProfile.favoriteCatId}
             items={route.items}
-            scopeItems={activeScopeItems}
+            scopeItems={activeLearnableScopeItems}
             scopeLabel={activeScopeLabel}
             progressMap={activeProfile.progress}
             today={today}
             onRateItem={handleRateItem}
             onToggleStar={handleToggleStar}
+            onToggleExcluded={handleToggleExcluded}
             onCompleteSession={handleCompleteSession}
             onExit={() => setRoute({ name: 'home' })}
           />
@@ -595,6 +635,8 @@ export const App: React.FC = () => {
             progressMap={activeProfile.progress}
             onSelectActiveBook={handleChangeBook}
             onToggleStar={handleToggleStar}
+            onToggleExcluded={handleToggleExcluded}
+            onBatchSetExcluded={handleBatchSetExcluded}
             onAddCustomItems={(items) =>
               updateProfile((p) => {
                 const nextProg = { ...p.progress };
@@ -639,7 +681,7 @@ export const App: React.FC = () => {
             profiles={state.profiles}
             activeProfile={activeProfile}
             allItems={allItems}
-            dailyItems={dailyPlan.allQueue.length > 0 ? dailyPlan.allQueue : activeScopeItems.slice(0, 10)}
+            dailyItems={dailyPlan.allQueue.length > 0 ? dailyPlan.allQueue : activeLearnableScopeItems.slice(0, 10)}
             forecast={forecast}
             today={today}
             dayOffset={dayOffset}

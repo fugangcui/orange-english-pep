@@ -5,7 +5,7 @@ import {
   isValidSyncCode,
   mergePersistedStates
 } from '../utils/cloudSync';
-import { applyReviewRating } from '../utils/srs';
+import { applyReviewRating, setItemExcluded } from '../utils/srs';
 import { createProfile, DEFAULT_SETTINGS, type PersistedState } from '../utils/storage';
 
 describe('Cloudflare D1 Cloud Sync & Bidirectional Merge Engine', () => {
@@ -109,5 +109,32 @@ describe('Cloudflare D1 Cloud Sync & Bidirectional Merge Engine', () => {
     expect(p.progress['3A-1-w02'].status).toBe('mastered');
     expect(p.customItems).toHaveLength(1);
     expect(p.customItems[0].english).toBe('beautiful');
+  });
+
+  it('merges excluded (已会免背) toggle & restore across devices by timestamp', () => {
+    const shared = createProfile('小喵', '🐱', '3A', 'orange-kitten');
+
+    const deviceA = structuredClone(shared);
+    deviceA.progress['3A-1-w01'] = setItemExcluded(undefined, '3A-1-w01', true, '2026-12-17', '2026-12-17T10:00:00.000Z');
+    deviceA.progress['3A-1-w02'] = setItemExcluded(undefined, '3A-1-w02', true, '2026-12-17', '2026-12-17T10:00:00.000Z');
+
+    const deviceB = structuredClone(shared);
+    // Device B later restores w02 at 10:05
+    deviceB.progress['3A-1-w02'] = setItemExcluded(
+      deviceA.progress['3A-1-w02'],
+      '3A-1-w02',
+      false,
+      '2026-12-17',
+      '2026-12-17T10:05:00.000Z'
+    );
+
+    const merged = mergePersistedStates(
+      { profiles: [deviceA], activeProfileId: deviceA.id, settings: { ...DEFAULT_SETTINGS } },
+      { profiles: [deviceB], activeProfileId: deviceB.id, settings: { ...DEFAULT_SETTINGS } },
+      'local'
+    );
+    const mergedProgress = merged.profiles[0].progress;
+    expect(mergedProgress['3A-1-w01'].excluded).toBe(true);
+    expect(mergedProgress['3A-1-w02'].excluded).toBe(false);
   });
 });

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Eye,
@@ -40,6 +41,7 @@ interface ParentDictationModeProps {
     options?: { errorReason?: ErrorReason; wrongInput?: string }
   ) => void;
   onToggleStar: (itemId: string) => void;
+  onToggleExcluded?: (itemId: string, forceExcluded?: boolean) => void;
   onCompleteSession: (stars: number) => void;
   onExit: () => void;
 }
@@ -58,6 +60,7 @@ export const ParentDictationMode: React.FC<ParentDictationModeProps> = ({
   today,
   onRateItem,
   onToggleStar,
+  onToggleExcluded,
   onCompleteSession,
   onExit
 }) => {
@@ -73,14 +76,20 @@ export const ParentDictationMode: React.FC<ParentDictationModeProps> = ({
   const [selectedReason, setSelectedReason] = useState<ErrorReason | null>(null);
   const [wrongText, setWrongText] = useState('');
   const [lastScheduleMsg, setLastScheduleMsg] = useState<string | null>(null);
+  const [lastExcluded, setLastExcluded] = useState<{ item: StudyItem; index: number } | null>(null);
   const [requeuedIds, setRequeuedIds] = useState<Set<string>>(() => new Set());
   const [stats, setStats] = useState({ unfamiliar: 0, fuzzy: 0, mastered: 0 });
   const [done, setDone] = useState(false);
 
   const activeCat = getCatBuddyById(catId);
+  const liveDailyItems = useMemo(() => {
+    const allExcludedSpotCheck = items.length > 0 && items.every((i) => progressMap[i.id]?.excluded);
+    return allExcludedSpotCheck ? items : items.filter((i) => !progressMap[i.id]?.excluded);
+  }, [items, progressMap]);
+
   const basePool = useMemo(
-    () => (sourceMode === 'scope' && scopeItems.length > 0 ? scopeItems : items),
-    [sourceMode, scopeItems, items]
+    () => (sourceMode === 'scope' && scopeItems.length > 0 ? scopeItems : liveDailyItems),
+    [sourceMode, scopeItems, liveDailyItems]
   );
 
   const counts = useMemo(
@@ -95,7 +104,7 @@ export const ParentDictationMode: React.FC<ParentDictationModeProps> = ({
 
   // Rebuild active deck cleanly when parent switches source (今日/全量) or type filter (全部/单词/短语/句子)
   const rebuildDeck = (nextSource: SourceMode, nextFilter: KindFilter) => {
-    const pool = nextSource === 'scope' && scopeItems.length > 0 ? scopeItems : items;
+    const pool = nextSource === 'scope' && scopeItems.length > 0 ? scopeItems : liveDailyItems;
     const filtered = nextFilter === 'all' ? pool : pool.filter((i) => i.kind === nextFilter);
     englishSpeech.stop();
     setSourceMode(nextSource);
@@ -105,7 +114,42 @@ export const ParentDictationMode: React.FC<ParentDictationModeProps> = ({
     setDone(false);
     setRequeuedIds(new Set());
     setLastScheduleMsg(null);
+    setLastExcluded(null);
     setMasked(style !== 'recite');
+  };
+
+  const handleExcludeCurrent = () => {
+    if (!current || !onToggleExcluded) return;
+    sound.pop();
+    englishSpeech.stop();
+    const removedItem = current;
+    const removedIdx = idx;
+    onToggleExcluded(removedItem.id, true);
+    setLastExcluded({ item: removedItem, index: removedIdx });
+    setLastScheduleMsg(null);
+    setSelectedReason(null);
+    setWrongText('');
+    setMasked(style !== 'recite');
+    const nextDeck = deck.filter((d) => d.id !== removedItem.id);
+    setDeck(nextDeck);
+    if (nextDeck.length === 0) {
+      setIdx(0);
+    } else if (removedIdx >= nextDeck.length) {
+      setIdx(nextDeck.length - 1);
+    }
+  };
+
+  const handleUndoExclude = () => {
+    if (!lastExcluded || !onToggleExcluded) return;
+    sound.click();
+    onToggleExcluded(lastExcluded.item.id, false);
+    const insertAt = Math.min(lastExcluded.index, deck.length);
+    const nextDeck = [...deck];
+    nextDeck.splice(insertAt, 0, lastExcluded.item);
+    setDeck(nextDeck);
+    setIdx(insertAt);
+    setDone(false);
+    setLastExcluded(null);
   };
 
   const current = deck[idx];
@@ -134,6 +178,7 @@ export const ParentDictationMode: React.FC<ParentDictationModeProps> = ({
 
   const handleGrade = (rating: ReviewRating) => {
     if (!current) return;
+    setLastExcluded(null);
     const missedTodayAlready = currentProg?.missedTodayDate === today;
 
     if (rating === 'mastered') sound.correct();
@@ -275,7 +320,7 @@ export const ParentDictationMode: React.FC<ParentDictationModeProps> = ({
                 sourceMode === 'daily' ? 'bg-white text-[#2D2A32] shadow-xs' : 'text-[#7A7168]'
               }`}
             >
-              今日 ({items.length})
+              今日 ({liveDailyItems.length})
             </button>
             <button
               onClick={() => {
@@ -322,7 +367,19 @@ export const ParentDictationMode: React.FC<ParentDictationModeProps> = ({
           <div className="flex justify-center">
             <CatBuddyCard catId={activeCat.id} mood="happy" size={88} />
           </div>
-          <div className="font-black text-base text-[#2D2A32]">当前筛选下暂无词条</div>
+          <div className="font-black text-base text-[#2D2A32]">当前筛选下暂无待听写词条</div>
+          {lastExcluded && (
+            <div className="rounded-xl bg-[#E8FBF2] border border-[#9CE2C0] px-3 py-2 text-xs font-black text-[#126142] inline-flex items-center gap-2">
+              <span>✓「{lastExcluded.item.english}」已标为不用背</span>
+              <button
+                type="button"
+                onClick={handleUndoExclude}
+                className="px-2 py-0.5 rounded-lg bg-white border border-[#9CE2C0] text-[#127A55] whitespace-nowrap"
+              >
+                撤销
+              </button>
+            </div>
+          )}
           <div className="flex items-center justify-center gap-2">
             {sourceMode === 'daily' && scopeItems.length > 0 && (
               <button
@@ -502,9 +559,34 @@ export const ParentDictationMode: React.FC<ParentDictationModeProps> = ({
                 <div className="text-[10px] sm:text-xs font-bold text-[#3E7A62] whitespace-nowrap">独立写对</div>
               </button>
             </div>
+
+            {onToggleExcluded && (
+              <div className="flex justify-center pt-0.5">
+                <button
+                  type="button"
+                  onClick={handleExcludeCurrent}
+                  className="px-3 py-1 rounded-xl text-xs font-black text-[#5C7A6B] hover:text-[#127A55] hover:bg-[#E8FBF2] inline-flex items-center gap-1 whitespace-nowrap transition-colors"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>太熟了 · 标为「不用背」移出词单</span>
+                </button>
+              </div>
+            )}
           </div>
 
-          {/* 曲线安排反馈条 */}
+          {/* 曲线安排 / 移出反馈条 */}
+          {lastExcluded && (
+            <div className="rounded-xl bg-[#E8FBF2] border border-[#9CE2C0] px-3 py-2 text-xs font-black text-[#126142] flex items-center justify-between gap-2">
+              <span className="truncate">✓「{lastExcluded.item.english}」已标为不用背（词库可随时恢复）</span>
+              <button
+                type="button"
+                onClick={handleUndoExclude}
+                className="px-2 py-0.5 rounded-lg bg-white border border-[#9CE2C0] text-[#127A55] whitespace-nowrap shrink-0"
+              >
+                撤销
+              </button>
+            </div>
+          )}
           {lastScheduleMsg && (
             <div className="rounded-xl bg-[#FAF6F0] px-3 py-2 text-xs font-bold text-[#5C5464] text-center">
               {lastScheduleMsg}

@@ -83,11 +83,11 @@ export const ParentAnalytics: React.FC<ParentAnalyticsProps> = ({
 
   const analytics = computeRetentionAnalytics(activeProfile.progress, today);
 
-  // Stubborn error list sorted by lapseCount desc
+  // Stubborn error list sorted by lapseCount desc (skip already-known excluded items)
   const stubbornErrors = allItems
     .filter((it) => {
       const p = activeProfile.progress[it.id];
-      return p && (p.status === 'unfamiliar' || p.lapseCount > 0);
+      return p && !p.excluded && (p.status === 'unfamiliar' || p.lapseCount > 0);
     })
     .sort((a, b) => (activeProfile.progress[b.id]?.lapseCount ?? 0) - (activeProfile.progress[a.id]?.lapseCount ?? 0));
 
@@ -149,6 +149,7 @@ export const ParentAnalytics: React.FC<ParentAnalyticsProps> = ({
               <div className="text-3xl font-black text-[#2D2A32] mt-1">{analytics.totalLearned}</div>
               <div className="text-[11px] font-bold text-[#24B47E]">
                 🟢很熟 {analytics.masteredCount} · 🟡巩固 {analytics.fuzzyCount} · 🔴不熟 {analytics.unfamiliarCount}
+                {analytics.excludedCount > 0 && ` · ✓免背 ${analytics.excludedCount}`}
               </div>
             </div>
 

@@ -43,7 +43,23 @@ export function createInitialProgress(itemId: string, today = getTodayStr()): SR
     reviewCount: 0,
     lapseCount: 0,
     starred: false,
+    excluded: false,
     errorLogs: []
+  };
+}
+
+export function setItemExcluded(
+  existing: SRSProgress | undefined,
+  itemId: string,
+  excluded: boolean,
+  today = getTodayStr(),
+  updatedAt = new Date().toISOString()
+): SRSProgress {
+  const prev = existing ? { ...existing, errorLogs: [...existing.errorLogs] } : createInitialProgress(itemId, today);
+  return {
+    ...prev,
+    excluded,
+    excludedUpdatedAt: updatedAt
   };
 }
 
@@ -75,6 +91,8 @@ export function applyReviewRating(
 
   if (rating === 'unfamiliar') {
     prev.status = 'unfamiliar';
+    prev.excluded = false;
+    prev.excludedUpdatedAt = new Date().toISOString();
     prev.streak = 0;
     prev.lapseCount += 1;
     prev.intervalDays = 1;
@@ -96,6 +114,8 @@ export function applyReviewRating(
 
   if (rating === 'fuzzy') {
     prev.status = 'fuzzy';
+    prev.excluded = false;
+    prev.excludedUpdatedAt = new Date().toISOString();
     prev.streak = 0;
     if (missedEarlierToday) {
       prev.intervalDays = 1;
@@ -155,6 +175,7 @@ function pickBalancedNewItems(
 
   const unseen = activeItems.filter((item) => {
     const p = progressMap[item.id];
+    if (p?.excluded) return false;
     return !p || p.status === 'new';
   });
   if (unseen.length <= limit) return unseen;
@@ -226,7 +247,7 @@ export function buildDailyPlan(
   // Check ALL tracked items across books so past mistakes never get forgotten even after switching units
   for (const item of allItems) {
     const p = progressMap[item.id];
-    if (!p || p.status === 'new') continue;
+    if (!p || p.excluded || p.status === 'new') continue;
     const isDue = p.nextReviewDate <= today;
     const isUnresolvedTodayError = p.missedTodayDate === today && p.status === 'unfamiliar';
     if (p.status === 'unfamiliar' && (isDue || isUnresolvedTodayError)) {
@@ -304,7 +325,7 @@ export function build7DayForecast(
     let errorCount = 0;
     for (const item of allItems) {
       const p = progressMap[item.id];
-      if (!p || p.status === 'new') continue;
+      if (!p || p.excluded || p.status === 'new') continue;
       if (offset === 0 ? p.nextReviewDate <= today : p.nextReviewDate === date) {
         count += 1;
         if (p.status === 'unfamiliar') errorCount += 1;
@@ -319,6 +340,7 @@ export interface RetentionAnalytics {
   masteredCount: number;
   fuzzyCount: number;
   unfamiliarCount: number;
+  excludedCount: number;
   everMissedCount: number;
   conqueredErrorsCount: number;
   delayedRetentionRate: number; // % of previously missed items independently mastered on a later day!
@@ -335,6 +357,7 @@ export function computeRetentionAnalytics(
   let masteredCount = 0;
   let fuzzyCount = 0;
   let unfamiliarCount = 0;
+  let excludedCount = 0;
   let everMissedCount = 0;
   let conqueredErrorsCount = 0;
   let sevenDayEligibleCount = 0;
@@ -350,6 +373,10 @@ export function computeRetentionAnalytics(
   };
 
   for (const p of Object.values(progressMap)) {
+    if (p.excluded) {
+      excludedCount += 1;
+      continue;
+    }
     if (p.status !== 'new') totalLearned += 1;
     if (p.status === 'mastered') masteredCount += 1;
     else if (p.status === 'fuzzy') fuzzyCount += 1;
@@ -383,6 +410,7 @@ export function computeRetentionAnalytics(
     masteredCount,
     fuzzyCount,
     unfamiliarCount,
+    excludedCount,
     everMissedCount,
     conqueredErrorsCount,
     delayedRetentionRate,

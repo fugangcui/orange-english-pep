@@ -117,9 +117,24 @@ function mergeSRSRecord(local: SRSProgress, remote: SRSProgress, prefer: 'local'
   const missedDates = [local.missedTodayDate, remote.missedTodayDate].filter(Boolean) as string[];
   const conqueredDates = [local.conqueredAfterErrorDate, remote.conqueredAfterErrorDate].filter(Boolean) as string[];
 
+  const localExcludedAt = local.excludedUpdatedAt ?? '';
+  const remoteExcludedAt = remote.excludedUpdatedAt ?? '';
+  let excluded: boolean;
+  let excludedUpdatedAt: string | undefined;
+  if (localExcludedAt !== remoteExcludedAt) {
+    const localNewer = localExcludedAt > remoteExcludedAt;
+    excluded = Boolean(localNewer ? local.excluded : remote.excluded);
+    excludedUpdatedAt = localNewer ? local.excludedUpdatedAt : remote.excludedUpdatedAt;
+  } else {
+    excluded = prefer === 'local' ? Boolean(local.excluded) : Boolean(remote.excluded);
+    excludedUpdatedAt = prefer === 'local' ? local.excludedUpdatedAt : remote.excludedUpdatedAt;
+  }
+
   return {
     ...winner,
     starred: local.starred || remote.starred,
+    excluded,
+    ...(excludedUpdatedAt ? { excludedUpdatedAt } : {}),
     reviewCount: Math.max(local.reviewCount, remote.reviewCount),
     lapseCount: Math.max(local.lapseCount, remote.lapseCount),
     firstErrorDate: firstDates.length ? firstDates.sort()[0] : null,

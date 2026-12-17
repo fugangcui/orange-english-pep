@@ -112,6 +112,8 @@ export interface SRSProgress {
   reviewCount: number;
   lapseCount: number;
   starred: boolean; // ⭐ Teacher highlighted
+  excluded?: boolean; // ✓ Already mastered / skip from daily SRS & dictation
+  excludedUpdatedAt?: string; // ISO timestamp for multi-device cloud merge of excluded toggle
   errorLogs: ErrorLogEntry[];
 }
 

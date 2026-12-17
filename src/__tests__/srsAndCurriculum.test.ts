@@ -10,7 +10,8 @@ import {
   build7DayForecast,
   buildDailyPlan,
   computeRetentionAnalytics,
-  diffDays
+  diffDays,
+  setItemExcluded
 } from '../utils/srs';
 
 describe('Orange English PEP - Ebbinghaus SRS & Anti-False-Mastery Engine', () => {
@@ -129,6 +130,42 @@ describe('Orange English PEP - Ebbinghaus SRS & Anti-False-Mastery Engine', () =
     expect(stats.sevenDayRetainedCount).toBe(1);
     expect(stats.errorBreakdown.spelling).toBe(1);
     expect(stats.errorBreakdown.preposition).toBe(1);
+  });
+
+  it('excludes known/skipped items from daily plan & 7-day forecast and restores cleanly', () => {
+    const scope3A = BUILTIN_PEP_ITEMS.filter((i) => i.bookId === '3A' && i.unitNumber === 1);
+    const firstWord = scope3A.find((i) => i.kind === 'word')!;
+    const secondWord = scope3A.filter((i) => i.kind === 'word')[1]!;
+
+    const yesterday = addDays(day1, -1);
+    const pMap: Record<string, SRSProgress> = {
+      // Unseen item marked known -> must not appear in newItems
+      [firstWord.id]: setItemExcluded(undefined, firstWord.id, true, day1),
+      // Previously unfamiliar item marked known -> must not appear in retryErrors or 7-day forecast
+      [secondWord.id]: setItemExcluded(
+        applyReviewRating(undefined, secondWord.id, 'unfamiliar', yesterday),
+        secondWord.id,
+        true,
+        day1
+      )
+    };
+
+    const plan = buildDailyPlan(BUILTIN_PEP_ITEMS, scope3A, pMap, day1, 16, 8);
+    expect(plan.allQueue.some((i) => i.id === firstWord.id)).toBe(false);
+    expect(plan.allQueue.some((i) => i.id === secondWord.id)).toBe(false);
+    expect(plan.retryErrors).toHaveLength(0);
+
+    const forecast = build7DayForecast(BUILTIN_PEP_ITEMS, pMap, day1);
+    expect(forecast[0].count).toBe(0);
+
+    const stats = computeRetentionAnalytics(pMap, day1);
+    expect(stats.excludedCount).toBe(2);
+    expect(stats.unfamiliarCount).toBe(0);
+
+    // Restoring secondWord brings back its prior 'unfamiliar' state into retryErrors immediately
+    pMap[secondWord.id] = setItemExcluded(pMap[secondWord.id], secondWord.id, false, day1);
+    const restoredPlan = buildDailyPlan(BUILTIN_PEP_ITEMS, scope3A, pMap, day1, 16, 8);
+    expect(restoredPlan.retryErrors.some((i) => i.id === secondWord.id)).toBe(true);
   });
 });
 
