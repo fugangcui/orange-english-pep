@@ -44,6 +44,18 @@ describe('Cloudflare D1 Cloud Sync & Bidirectional Merge Engine', () => {
     expect(merged.profiles[0].stars).toBe(24);
     expect(merged.profiles[0].favoriteCatId).toBe('ragdoll');
     expect(merged.settings.accent).toBe('en-GB');
+
+    // Even when Device A hasn't studied any words yet (only changed book & cat), Device B joining shouldn't duplicate profiles!
+    const deviceAOnlyConfigured = createProfile('小喵', '🐱', '3B', 'ragdoll');
+    const remoteZeroProgress: PersistedState = {
+      profiles: [deviceAOnlyConfigured],
+      activeProfileId: deviceAOnlyConfigured.id,
+      settings: { ...DEFAULT_SETTINGS }
+    };
+    const mergedZero = mergePersistedStates(freshLocal, remoteZeroProgress, 'remote');
+    expect(mergedZero.profiles).toHaveLength(1);
+    expect(mergedZero.profiles[0].activeBookId).toBe('3B');
+    expect(mergedZero.profiles[0].favoriteCatId).toBe('ragdoll');
   });
 
   it('merges concurrent iPad + Parent Phone updates without losing either device data', () => {

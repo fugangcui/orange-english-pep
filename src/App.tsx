@@ -3,6 +3,7 @@ import { getNextCatBuddy } from './data/cats';
 import { getAllItems, getItemsForScope } from './data/curriculumIndex';
 import type { BookId, ChildProfile, ErrorReason, ReviewRating, StudyItem } from './types';
 import {
+  isPristineDefaultState,
   loadSyncConfig,
   mergePersistedStates,
   normalizeSyncCodeInput,
@@ -219,16 +220,27 @@ export const App: React.FC = () => {
     setSyncError(null);
     const pulled = await pullCloudState(cleaned);
     if (pulled.exists && pulled.state) {
+      const localWasPristine = isPristineDefaultState(stateRef.current);
       const merged = mergePersistedStates(stateRef.current, pulled.state, 'remote');
-      // Push merged state back if local device had extra data not on cloud yet
-      const pushed = await pushWithSmartMerge(cleaned, merged, pulled.version);
-      skipNextPushRef.current = true;
-      setState(pushed.state);
-      setSyncConfig({
-        syncCode: cleaned,
-        cloudVersion: pushed.version,
-        lastSyncedAt: pushed.updatedAt
-      });
+      if (localWasPristine) {
+        skipNextPushRef.current = true;
+        setState(merged);
+        setSyncConfig({
+          syncCode: cleaned,
+          cloudVersion: pulled.version,
+          lastSyncedAt: pulled.updatedAt ?? new Date().toISOString()
+        });
+      } else {
+        // Local device also had study data: merge and push back cleanly
+        const pushed = await pushWithSmartMerge(cleaned, merged, pulled.version);
+        skipNextPushRef.current = true;
+        setState(pushed.state);
+        setSyncConfig({
+          syncCode: cleaned,
+          cloudVersion: pushed.version,
+          lastSyncedAt: pushed.updatedAt
+        });
+      }
       setSyncStatus('synced');
       return { createdNew: false };
     } else {

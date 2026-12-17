@@ -175,6 +175,12 @@ export function mergePersistedStates(
   remote: PersistedState,
   prefer: 'local' | 'remote' = 'remote'
 ): PersistedState {
+  if (isPristineDefaultState(local) && prefer === 'remote') {
+    return remote;
+  }
+  if (isPristineDefaultState(remote) && prefer === 'local') {
+    return local;
+  }
   if (isPristineDefaultState(local) && !isPristineDefaultState(remote)) {
     return remote;
   }
