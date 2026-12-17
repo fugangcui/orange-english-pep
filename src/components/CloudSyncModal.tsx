@@ -20,6 +20,14 @@ interface CloudSyncModalProps {
   onClose: () => void;
 }
 
+function formatCloudError(e: unknown, fallback: string): string {
+  const msg = e instanceof Error ? e.message : typeof e === 'string' ? e : '';
+  if (/failed to fetch|load failed|networkerror|network request failed/i.test(msg)) {
+    return '连接云端同步失败：当前网络无法访问 *.workers.dev 域名（国内手机/微信网络常拦截该默认域名）。如需国内直连，给 Cloudflare Worker 绑定一个自定义域名即可永久解决！';
+  }
+  return msg || fallback;
+}
+
 export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
   config,
   status,
@@ -57,7 +65,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
       sound.correct();
       setFeedback(`🎉 已开启云端同步！把同步码 ${code} 填进另一台手机/iPad 即可实时共享进度。`);
     } catch (e) {
-      setLocalError(e instanceof Error ? e.message : '开启同步失败，请检查网络连接');
+      setLocalError(formatCloudError(e, '开启同步失败，请检查网络连接'));
     } finally {
       setBusy(false);
     }
@@ -82,7 +90,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
           : `🎉 已拉取并智能合并云端学习记录，手机与 iPad 现已开启自动双向同步！`
       );
     } catch (e) {
-      setLocalError(e instanceof Error ? e.message : '连接云端失败，请检查网络或稍后再试');
+      setLocalError(formatCloudError(e, '连接云端失败，请检查网络或稍后再试'));
     } finally {
       setBusy(false);
     }
@@ -97,7 +105,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
       sound.pop();
       setFeedback('✅ 已完成与 Cloudflare 云端数据库同步！');
     } catch (e) {
-      setLocalError(e instanceof Error ? e.message : '同步失败，请稍后重试');
+      setLocalError(formatCloudError(e, '同步失败，请稍后重试'));
     } finally {
       setBusy(false);
     }
@@ -167,7 +175,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                 : 'bg-[#E8FBF2] border-[#9FE2C0] text-[#126142]'
             }`}
           >
-            {localError || errorMessage || feedback}
+            {localError || (errorMessage ? formatCloudError(errorMessage, '同步异常') : feedback)}
           </div>
         )}
 
@@ -266,7 +274,7 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
               <p className="text-xs font-bold text-[#6E6358]">
                 在另一台手机或 iPad 上输入相同的同步码（也可自设 6 位以上字母数字口令），自动双向合并进度！
               </p>
-              <div className="flex gap-2">
+              <div className="flex items-center gap-2 min-w-0">
                 <input
                   id="cloud-sync-code-input"
                   type="text"
@@ -274,13 +282,13 @@ export const CloudSyncModal: React.FC<CloudSyncModalProps> = ({
                   onChange={(e) => setJoinInput(e.target.value)}
                   placeholder="如 MEOW-7K9M-2P4X"
                   maxLength={48}
-                  className="flex-1 px-3 py-2 rounded-xl border-2 border-[#EAD9C3] bg-[#FFFDF9] font-mono font-bold text-sm uppercase focus:outline-none focus:border-[#24B47E]"
+                  className="flex-1 min-w-0 w-full px-3 py-2 rounded-xl border-2 border-[#EAD9C3] bg-[#FFFDF9] font-mono font-bold text-sm uppercase focus:outline-none focus:border-[#24B47E]"
                 />
                 <button
                   type="button"
                   disabled={busy || !joinInput.trim()}
                   onClick={handleJoin}
-                  className="citrus-btn citrus-btn-mint px-4 py-2 rounded-xl font-black text-sm shrink-0 disabled:opacity-45"
+                  className="citrus-btn citrus-btn-mint px-4 py-2 rounded-xl font-black text-sm whitespace-nowrap shrink-0 disabled:opacity-45"
                 >
                   {busy ? '同步中…' : '连接'}
                 </button>

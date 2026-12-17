@@ -13,7 +13,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   soundEnabled: true,
   accent: 'en-US',
   speechSpeed: 'normal',
-  autoPlayAudio: true
+  autoPlayAudio: false,
+  autoAudioMigratedV2: true
 };
 
 export function createProfile(
@@ -31,6 +32,8 @@ export function createProfile(
     activeUnitNumber: 0,
     dailyLimit: 16,
     dailyNewQuota: 8,
+    dailyGameCount: 8,
+    dailyDictationCount: 8,
     stars: 0,
     streakDays: 1,
     lastActiveDate: getTodayStr(),
@@ -58,14 +61,23 @@ export function loadState(): PersistedState {
         ? parsed.profiles.map((p) => ({
             ...p,
             avatar: p.avatar === '🍊' ? '🐱' : p.avatar,
-            favoriteCatId: p.favoriteCatId ?? 'orange-kitten'
+            favoriteCatId: p.favoriteCatId ?? 'orange-kitten',
+            dailyGameCount: typeof p.dailyGameCount === 'number' ? p.dailyGameCount : (p.dailyNewQuota ?? 8),
+            dailyDictationCount: typeof p.dailyDictationCount === 'number' ? p.dailyDictationCount : (p.dailyNewQuota ?? 8)
           }))
         : [createProfile()];
     const activeProfileId =
       parsed.activeProfileId && profiles.some((p) => p.id === parsed.activeProfileId)
         ? parsed.activeProfileId
         : profiles[0].id;
-    const settings: AppSettings = { ...DEFAULT_SETTINGS, ...(parsed.settings ?? {}) };
+    const rawSettings: Partial<AppSettings> = parsed.settings ?? {};
+    const settings: AppSettings = {
+      ...DEFAULT_SETTINGS,
+      ...rawSettings,
+      // One-time migration: default silent (manual audio on demand) unless user explicitly enables after v2
+      autoPlayAudio: rawSettings.autoAudioMigratedV2 ? Boolean(rawSettings.autoPlayAudio) : false,
+      autoAudioMigratedV2: true
+    };
     return { profiles, activeProfileId, settings };
   } catch {
     const p = createProfile();

@@ -135,8 +135,10 @@ export interface ChildProfile {
   favoriteCatId?: string;
   activeBookId: Exclude<BookId, 'CUSTOM'>;
   activeUnitNumber: number; // 0 = all units in book, 1..6 = focus unit
-  dailyLimit: number; // default 14 items (~15 mins)
-  dailyNewQuota: number; // default 5 new items/day
+  dailyLimit: number; // legacy total cap
+  dailyNewQuota: number; // legacy new quota
+  dailyGameCount?: number; // 0..40 independent daily count for kid phonics game
+  dailyDictationCount?: number; // 0..40 independent daily count for parent dictation
   stars: number;
   streakDays: number;
   lastActiveDate: string;
@@ -151,6 +153,7 @@ export interface AppSettings {
   accent: 'en-US' | 'en-GB';
   speechSpeed: 'normal' | 'slow';
   autoPlayAudio: boolean;
+  autoAudioMigratedV2?: boolean;
 }
 
 export interface PhonicsRule {

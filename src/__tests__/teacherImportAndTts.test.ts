@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildCloudTtsUrl } from '../utils/englishSpeech';
+import { buildCloudTtsUrl, buildDirectYoudaoTtsUrl } from '../utils/englishSpeech';
 import { buildCustomStudyItems, parseTeacherLine, parseTeacherTextBlock } from '../utils/teacherImport';
 
 describe('Teacher WeChat Homework Parser & Cloud TTS URL Builder', () => {
@@ -52,7 +52,12 @@ describe('Teacher WeChat Homework Parser & Cloud TTS URL Builder', () => {
     expect(parseTeacherLine('纯中文标题行')).toBeNull();
   });
 
-  it('builds valid Cloudflare Edge TTS audio URLs', () => {
+  it('builds valid direct China-CDN Youdao & Cloudflare Edge TTS audio URLs', () => {
+    const directEn = buildDirectYoudaoTtsUrl('make friends', 'en-US');
+    expect(directEn).toBe('https://dict.youdao.com/dictvoice?audio=make%20friends&type=2');
+    expect(buildDirectYoudaoTtsUrl('make friends', 'en-GB')).toContain('type=1');
+    expect(buildDirectYoudaoTtsUrl('交朋友', 'zh-CN')).toContain('le=zh');
+
     const url = buildCloudTtsUrl('  make   friends ', 'en-US', 'https://example.workers.dev');
     expect(url).toBe('https://example.workers.dev/api/tts?text=make%20friends&lang=en-US');
 

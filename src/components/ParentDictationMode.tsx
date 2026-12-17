@@ -36,6 +36,7 @@ interface ParentDictationModeProps {
   scopeLabel?: string;
   progressMap: Record<string, SRSProgress>;
   today: string;
+  autoPlayAudio?: boolean;
   onRateItem: (
     item: StudyItem,
     rating: ReviewRating,
@@ -59,6 +60,7 @@ export const ParentDictationMode: React.FC<ParentDictationModeProps> = ({
   scopeLabel = '本单元全量',
   progressMap,
   today,
+  autoPlayAudio = false,
   onRateItem,
   onToggleStar,
   onToggleExcluded,
@@ -156,20 +158,28 @@ export const ParentDictationMode: React.FC<ParentDictationModeProps> = ({
   const current = deck[idx];
   const currentProg = current ? progressMap[current.id] : undefined;
 
-  // Auto speak when moving to a new card (manual modes only; 'auto' manages its own broadcast loop)
+  // Preload upcoming audio silently; only auto-speak on card change when autoPlayAudio is enabled
   useEffect(() => {
     if (!current || done || style === 'auto') return;
-    if (style === 'en-audio') {
-      englishSpeech.speakEnglish(current.english);
-    } else if (style === 'cn-prompt') {
-      englishSpeech.speakChinese(current.chinese);
-    }
-    // Preload next 2 cards silently for instant playback
+    englishSpeech.preload(
+      style === 'cn-prompt' ? current.chinese : current.english,
+      style === 'cn-prompt' ? 'zh-CN' : undefined
+    );
     deck.slice(idx + 1, idx + 3).forEach((nextIt) => {
-      englishSpeech.preload(style === 'cn-prompt' ? nextIt.chinese : nextIt.english, style === 'cn-prompt' ? 'zh-CN' : undefined);
+      englishSpeech.preload(
+        style === 'cn-prompt' ? nextIt.chinese : nextIt.english,
+        style === 'cn-prompt' ? 'zh-CN' : undefined
+      );
     });
+    if (autoPlayAudio) {
+      if (style === 'en-audio') {
+        englishSpeech.speakEnglish(current.english);
+      } else if (style === 'cn-prompt') {
+        englishSpeech.speakChinese(current.chinese);
+      }
+    }
     return () => englishSpeech.stop();
-  }, [idx, style, current, done, deck]);
+  }, [idx, style, current, done, deck, autoPlayAudio]);
 
   // Hands-free repeat every 7 seconds when autoPlayLoop is on
   useEffect(() => {

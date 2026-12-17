@@ -166,7 +166,9 @@ export const GameAdventure: React.FC<GameAdventureProps> = ({
 
   const handleSuccess = () => {
     sound.correct();
-    englishSpeech.speakEnglish(current.english, 'normal');
+    if (autoPlayAudio) {
+      englishSpeech.speakEnglish(current.english, 'normal');
+    }
     setResultState('correct');
 
     const isRetryCard = retryIds.has(current.id);

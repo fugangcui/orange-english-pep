@@ -241,6 +241,18 @@ export function buildDailyPlan(
   dailyLimit = 16,
   dailyNewQuota = 8
 ): DailyPlan {
+  if (dailyLimit <= 0) {
+    return {
+      today,
+      retryErrors: [],
+      dueReviews: [],
+      newItems: [],
+      allQueue: [],
+      estimatedMinutes: 0,
+      wasThrottled: false
+    };
+  }
+
   const retryErrors: StudyItem[] = [];
   const dueReviews: StudyItem[] = [];
 
@@ -307,6 +319,76 @@ export function buildDailyPlan(
     estimatedMinutes,
     wasThrottled,
     throttleMessage
+  };
+}
+
+/**
+ * Generates an exact-count daily study queue (0..40) for independent mode quotas
+ * (e.g. Kid Phonics Game count vs Parent Dictation count).
+ * When targetCount === 0, returns an empty queue cleanly.
+ */
+export function buildTargetedPlan(
+  allItems: StudyItem[],
+  activeItems: StudyItem[],
+  progressMap: Record<string, SRSProgress>,
+  today: string,
+  targetCount: number
+): DailyPlan {
+  const safeCount = Math.max(0, Math.min(50, Math.floor(targetCount)));
+  if (safeCount === 0) {
+    return {
+      today,
+      retryErrors: [],
+      dueReviews: [],
+      newItems: [],
+      allQueue: [],
+      estimatedMinutes: 0,
+      wasThrottled: false
+    };
+  }
+
+  const retryErrors: StudyItem[] = [];
+  const dueReviews: StudyItem[] = [];
+
+  for (const item of allItems) {
+    const p = progressMap[item.id];
+    if (!p || p.excluded || p.status === 'new') continue;
+    const isDue = p.nextReviewDate <= today;
+    const isUnresolvedTodayError = p.missedTodayDate === today && p.status === 'unfamiliar';
+    if (p.status === 'unfamiliar' && (isDue || isUnresolvedTodayError)) {
+      retryErrors.push(item);
+    } else if (isDue) {
+      dueReviews.push(item);
+    }
+  }
+
+  const sortByUrgency = (a: StudyItem, b: StudyItem) => {
+    const pa = progressMap[a.id];
+    const pb = progressMap[b.id];
+    const starDiff = Number(pb?.starred ?? false) - Number(pa?.starred ?? false);
+    if (starDiff !== 0) return starDiff;
+    return (pb?.lapseCount ?? 0) - (pa?.lapseCount ?? 0);
+  };
+  retryErrors.sort(sortByUrgency);
+  dueReviews.sort(sortByUrgency);
+
+  const cappedRetries = retryErrors.slice(0, safeCount);
+  const remainingAfterRetries = Math.max(0, safeCount - cappedRetries.length);
+  const cappedReviews = dueReviews.slice(0, remainingAfterRetries);
+  const remainingForNew = Math.max(0, safeCount - cappedRetries.length - cappedReviews.length);
+
+  const newItems = pickBalancedNewItems(activeItems, progressMap, remainingForNew);
+  const allQueue = [...cappedRetries, ...cappedReviews, ...newItems];
+  const estimatedMinutes = allQueue.length === 0 ? 0 : Math.max(2, Math.round(allQueue.length * 1.1));
+
+  return {
+    today,
+    retryErrors: cappedRetries,
+    dueReviews: cappedReviews,
+    newItems,
+    allQueue,
+    estimatedMinutes,
+    wasThrottled: false
   };
 }
 

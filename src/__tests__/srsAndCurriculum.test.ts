@@ -9,10 +9,12 @@ import {
   applyReviewRating,
   build7DayForecast,
   buildDailyPlan,
+  buildTargetedPlan,
   computeRetentionAnalytics,
   diffDays,
   setItemExcluded
 } from '../utils/srs';
+import { DEFAULT_SETTINGS } from '../utils/storage';
 
 describe('Orange English PEP - Ebbinghaus SRS & Anti-False-Mastery Engine', () => {
   const day1 = '2026-12-17';
@@ -166,6 +168,22 @@ describe('Orange English PEP - Ebbinghaus SRS & Anti-False-Mastery Engine', () =
     pMap[secondWord.id] = setItemExcluded(pMap[secondWord.id], secondWord.id, false, day1);
     const restoredPlan = buildDailyPlan(BUILTIN_PEP_ITEMS, scope3A, pMap, day1, 16, 8);
     expect(restoredPlan.retryErrors.some((i) => i.id === secondWord.id)).toBe(true);
+  });
+
+  it('supports independent daily game & dictation counts including 0, and defaults autoPlayAudio to false', () => {
+    const scope3A = BUILTIN_PEP_ITEMS.filter((i) => i.bookId === '3A');
+    const zeroPlan = buildTargetedPlan(BUILTIN_PEP_ITEMS, scope3A, {}, day1, 0);
+    expect(zeroPlan.allQueue).toHaveLength(0);
+    expect(zeroPlan.estimatedMinutes).toBe(0);
+
+    const game5 = buildTargetedPlan(BUILTIN_PEP_ITEMS, scope3A, {}, day1, 5);
+    const dict12 = buildTargetedPlan(BUILTIN_PEP_ITEMS, scope3A, {}, day1, 12);
+    expect(game5.allQueue).toHaveLength(5);
+    expect(dict12.allQueue).toHaveLength(12);
+    expect(dict12.allQueue.some((i) => i.kind === 'phrase')).toBe(true);
+    expect(dict12.allQueue.some((i) => i.kind === 'sentence')).toBe(true);
+
+    expect(DEFAULT_SETTINGS.autoPlayAudio).toBe(false);
   });
 });
 

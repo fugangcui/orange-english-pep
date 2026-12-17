@@ -1,4 +1,4 @@
-const CACHE_NAME = 'meow-english-pep-v7';
+const CACHE_NAME = 'meow-english-pep-v8';
 const CORE_ASSETS = [
   './',
   './index.html',

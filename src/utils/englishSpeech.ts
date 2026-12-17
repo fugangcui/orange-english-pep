@@ -2,17 +2,27 @@ import { DEFAULT_SYNC_API_URL } from './cloudSync';
 
 export type SpeechLang = 'en-US' | 'en-GB' | 'zh-CN';
 
+export function buildDirectYoudaoTtsUrl(text: string, lang: SpeechLang): string {
+  const cleaned = text.trim().replace(/\s+/g, ' ').slice(0, 240);
+  const encoded = encodeURIComponent(cleaned);
+  if (lang === 'zh-CN') {
+    return `https://dict.youdao.com/dictvoice?audio=${encoded}&le=zh`;
+  }
+  const type = lang === 'en-GB' ? '1' : '2';
+  return `https://dict.youdao.com/dictvoice?audio=${encoded}&type=${type}`;
+}
+
 export function buildCloudTtsUrl(text: string, lang: SpeechLang, apiBase = DEFAULT_SYNC_API_URL): string {
   const cleaned = text.trim().replace(/\s+/g, ' ').slice(0, 240);
   return `${apiBase}/api/tts?text=${encodeURIComponent(cleaned)}&lang=${encodeURIComponent(lang)}`;
 }
 
 /**
- * Dual-layer bilingual pronunciation engine:
- * 1. Primary: Real human-voice MP3 audio via Cloudflare Edge-cached `/api/tts`
- *    (reliable on iPhone Safari, iPad, Android, AND WeChat built-in browser!)
- * 2. Automatic silent fallback: Browser Web Speech API (`speechSynthesis`) when offline or blocked.
- * All speak methods return a Promise that resolves cleanly when speech ends or is canceled.
+ * Triple-layer China-friendly bilingual pronunciation engine:
+ * 1. Primary: Direct Youdao human-voice MP3 (mainland China CDN — instant in WeChat & 4G/5G without VPN,
+ *    zero CORS requirement on plain <audio> playback!)
+ * 2. Fallback #1: Cloudflare Edge-cached `/api/tts`
+ * 3. Fallback #2: Browser Web Speech API (`speechSynthesis`) for completely offline PWA use.
  */
 class EnglishSpeechEngine {
   public accent: 'en-US' | 'en-GB' = 'en-US';
@@ -28,7 +38,7 @@ class EnglishSpeechEngine {
     if (!this.audioEl) {
       const el = new Audio();
       el.preload = 'auto';
-      el.crossOrigin = 'anonymous';
+      // Intentionally omit crossOrigin so plain <audio> plays domestic MP3 CDNs without requiring CORS headers
       this.audioEl = el;
     }
     return this.audioEl;
@@ -43,20 +53,24 @@ class EnglishSpeechEngine {
   }
 
   /**
-   * Silently warm browser + Cloudflare edge cache for upcoming dictation/game items.
+   * Silently warm audio cache for upcoming dictation/game items.
    */
   public preload(text: string, lang?: SpeechLang) {
     if (typeof window === 'undefined' || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
     const cleaned = text.trim();
     if (!cleaned) return;
     const targetLang = lang ?? this.accent;
-    const url = buildCloudTtsUrl(cleaned, targetLang);
+    const url = buildDirectYoudaoTtsUrl(cleaned, targetLang);
     if (this.preloadedUrls.has(url)) return;
     if (this.preloadedUrls.size > 120) this.preloadedUrls.clear();
     this.preloadedUrls.add(url);
-    fetch(url, { mode: 'cors', cache: 'force-cache' }).catch(() => {
+    try {
+      const pre = new Audio();
+      pre.preload = 'auto';
+      pre.src = url;
+    } catch {
       this.preloadedUrls.delete(url);
-    });
+    }
   }
 
   public speakEnglish(text: string, overrideSpeed?: 'normal' | 'slow'): Promise<void> {
@@ -72,69 +86,44 @@ class EnglishSpeechEngine {
     return this.playWithFallback(cleaned, 'zh-CN', 'normal');
   }
 
-  private playWithFallback(text: string, lang: SpeechLang, mode: 'normal' | 'slow'): Promise<void> {
-    this.stop();
-    const token = ++this.playToken;
-
-    const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
-    const audio = this.getAudio();
-
-    if (isOffline || !audio) {
-      return this.speakViaWebSpeech(text, lang, mode, token);
-    }
-
-    return new Promise<void>((resolve) => {
-      let finished = false;
-      const done = () => {
-        if (finished) return;
-        finished = true;
-        clearTimers();
-        if (this.pendingResolve === done) this.pendingResolve = null;
-        resolve();
-      };
-      this.pendingResolve = done;
-
-      let loadTimeoutId: number | null = null;
-      const clearTimers = () => {
-        if (loadTimeoutId !== null) {
-          window.clearTimeout(loadTimeoutId);
-          loadTimeoutId = null;
-        }
+  private playAudioUrl(
+    audio: HTMLAudioElement,
+    url: string,
+    playbackRate: number,
+    token: number,
+    timeoutMs: number
+  ): Promise<boolean> {
+    return new Promise<boolean>((resolve) => {
+      if (token !== this.playToken) {
+        resolve(true); // canceled cleanly, do not trigger fallback
+        return;
+      }
+      let settled = false;
+      const finish = (ok: boolean) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
         audio.onended = null;
         audio.onerror = null;
         audio.onplaying = null;
+        if (this.pendingResolve === cancelHook) this.pendingResolve = null;
+        resolve(ok);
       };
+      const cancelHook = () => finish(true);
+      this.pendingResolve = cancelHook;
 
-      const fallbackToSystem = () => {
-        if (finished || token !== this.playToken) {
-          done();
-          return;
-        }
-        clearTimers();
+      audio.onended = () => finish(true);
+      audio.onerror = () => finish(false);
+      audio.onplaying = () => window.clearTimeout(timer);
+
+      const timer = window.setTimeout(() => {
         try {
           audio.pause();
         } catch {
           // ignore
         }
-        void this.speakViaWebSpeech(text, lang, mode, token).then(done);
-      };
-
-      const url = buildCloudTtsUrl(text, lang);
-      const playbackRate = mode === 'slow' ? 0.72 : 1.0;
-
-      audio.onended = () => done();
-      audio.onerror = () => fallbackToSystem();
-      audio.onplaying = () => {
-        if (loadTimeoutId !== null) {
-          window.clearTimeout(loadTimeoutId);
-          loadTimeoutId = null;
-        }
-      };
-
-      // If cloud audio stalls > 3.2s on flaky mobile network, fall back immediately to local TTS
-      loadTimeoutId = window.setTimeout(() => {
-        fallbackToSystem();
-      }, 3200);
+        finish(false);
+      }, timeoutMs);
 
       try {
         if (audio.src !== url) {
@@ -152,14 +141,34 @@ class EnglishSpeechEngine {
 
         const playPromise = audio.play();
         if (playPromise && typeof playPromise.catch === 'function') {
-          playPromise.catch(() => {
-            fallbackToSystem();
-          });
+          playPromise.catch(() => finish(false));
         }
       } catch {
-        fallbackToSystem();
+        finish(false);
       }
     });
+  }
+
+  private async playWithFallback(text: string, lang: SpeechLang, mode: 'normal' | 'slow'): Promise<void> {
+    this.stop();
+    const token = ++this.playToken;
+
+    const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const audio = this.getAudio();
+    const playbackRate = mode === 'slow' ? 0.72 : 1.0;
+
+    if (!isOffline && audio) {
+      // Layer 1: Direct Youdao MP3 (works in mainland China WeChat & 5G without VPN!)
+      const directOk = await this.playAudioUrl(audio, buildDirectYoudaoTtsUrl(text, lang), playbackRate, token, 2800);
+      if (directOk || token !== this.playToken) return;
+
+      // Layer 2: Cloudflare Edge-cached `/api/tts` backup
+      const cloudOk = await this.playAudioUrl(audio, buildCloudTtsUrl(text, lang), playbackRate, token, 2500);
+      if (cloudOk || token !== this.playToken) return;
+    }
+
+    // Layer 3: Local Web Speech API fallback (works completely offline)
+    await this.speakViaWebSpeech(text, lang, mode, token);
   }
 
   private speakViaWebSpeech(
@@ -182,7 +191,6 @@ class EnglishSpeechEngine {
       };
       this.pendingResolve = done;
 
-      // Guard against browser speechSynthesis never firing onend on some iOS versions
       const estimatedMs = Math.max(2500, Math.min(12000, text.length * 140 + 2000));
       const safetyTimer = window.setTimeout(done, estimatedMs);
 

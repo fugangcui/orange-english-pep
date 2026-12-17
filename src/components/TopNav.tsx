@@ -5,6 +5,8 @@ import {
   Cloud,
   CloudOff,
   Home,
+  Minus,
+  Plus,
   RefreshCw,
   Settings,
   Smartphone,
@@ -30,6 +32,10 @@ interface TopNavProps {
   onToggleAccent: () => void;
   onToggleSpeed: () => void;
   onToggleSound: () => void;
+  onToggleAutoPlayAudio: () => void;
+  dailyGameCount: number;
+  dailyDictationCount: number;
+  onUpdateDailyCounts: (gameCount: number, dictationCount: number) => void;
   onOpenInstall: () => void;
 }
 
@@ -45,6 +51,10 @@ export const TopNav: React.FC<TopNavProps> = ({
   onToggleAccent,
   onToggleSpeed,
   onToggleSound,
+  onToggleAutoPlayAudio,
+  dailyGameCount,
+  dailyDictationCount,
+  onUpdateDailyCounts,
   onOpenInstall
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -182,7 +192,33 @@ export const TopNav: React.FC<TopNavProps> = ({
             </button>
 
             {menuOpen && (
-              <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white border-2 border-[#EAD9C3] shadow-xl p-2 space-y-1 z-50 animate-pop">
+              <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-white border-2 border-[#EAD9C3] shadow-xl p-2 space-y-1 z-50 animate-pop">
+                <button
+                  onClick={() => {
+                    sound.click();
+                    onToggleAutoPlayAudio();
+                  }}
+                  className="w-full px-3 py-2.5 rounded-xl hover:bg-[#FFF8EC] flex items-center justify-between text-xs font-black text-[#2D2A32] whitespace-nowrap"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    {settings.autoPlayAudio ? (
+                      <Volume2 className="w-4 h-4 text-[#FF832B]" />
+                    ) : (
+                      <VolumeX className="w-4 h-4 text-[#9A8F83]" />
+                    )}
+                    <span>切题自动朗读</span>
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full ${
+                      settings.autoPlayAudio
+                        ? 'bg-[#FFF0DB] text-[#B84A07]'
+                        : 'bg-[#F3ECE1] text-[#6E6358]'
+                    }`}
+                  >
+                    {settings.autoPlayAudio ? '自动读' : '点再读'}
+                  </span>
+                </button>
+
                 <button
                   onClick={() => {
                     sound.click();
@@ -234,6 +270,71 @@ export const TopNav: React.FC<TopNavProps> = ({
                     {settings.soundEnabled ? '已开启' : '已关闭'}
                   </span>
                 </button>
+
+                <div className="border-t border-[#F1E4D1] my-1" />
+
+                <div className="px-3 py-1.5 space-y-2">
+                  <div className="flex items-center justify-between text-xs font-black text-[#2D2A32]">
+                    <span className="whitespace-nowrap">🎮 拼读题数</span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.click();
+                          onUpdateDailyCounts(dailyGameCount - 1, dailyDictationCount);
+                        }}
+                        disabled={dailyGameCount <= 0}
+                        className="w-6 h-6 rounded-lg bg-[#FFF4E4] text-[#C84E10] flex items-center justify-center disabled:opacity-35"
+                        aria-label="减少拼读题数"
+                      >
+                        <Minus className="w-3 h-3" />
+                      </button>
+                      <span className="w-7 text-center text-[#D4560A]">{dailyGameCount}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.click();
+                          onUpdateDailyCounts(dailyGameCount + 1, dailyDictationCount);
+                        }}
+                        disabled={dailyGameCount >= 40}
+                        className="w-6 h-6 rounded-lg bg-[#FFF4E4] text-[#C84E10] flex items-center justify-center disabled:opacity-35"
+                        aria-label="增加拼读题数"
+                      >
+                        <Plus className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between text-xs font-black text-[#2D2A32]">
+                    <span className="whitespace-nowrap">📋 听写题数</span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.click();
+                          onUpdateDailyCounts(dailyGameCount, dailyDictationCount - 1);
+                        }}
+                        disabled={dailyDictationCount <= 0}
+                        className="w-6 h-6 rounded-lg bg-[#E8FBF2] text-[#127A55] flex items-center justify-center disabled:opacity-35"
+                        aria-label="减少听写题数"
+                      >
+                        <Minus className="w-3 h-3" />
+                      </button>
+                      <span className="w-7 text-center text-[#127A55]">{dailyDictationCount}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.click();
+                          onUpdateDailyCounts(dailyGameCount, dailyDictationCount + 1);
+                        }}
+                        disabled={dailyDictationCount >= 40}
+                        className="w-6 h-6 rounded-lg bg-[#E8FBF2] text-[#127A55] flex items-center justify-center disabled:opacity-35"
+                        aria-label="增加听写题数"
+                      >
+                        <Plus className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
 
                 <div className="border-t border-[#F1E4D1] my-1" />
 

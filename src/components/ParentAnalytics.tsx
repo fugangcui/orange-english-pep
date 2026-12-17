@@ -27,13 +27,15 @@ interface ParentAnalyticsProps {
   forecast: { date: string; dayLabel: string; count: number; errorCount: number }[];
   today: string;
   dayOffset: number;
+  dailyGameCount: number;
+  dailyDictationCount: number;
   onSimulateNextDay: () => void;
   onResetSimulatedDay: () => void;
   onSwitchProfile: (id: string) => void;
   onAddProfile: (name: string, avatar: string, bookId: Exclude<BookId, 'CUSTOM'>) => void;
   onEditProfile: (id: string, name: string, avatar: string) => void;
   onDeleteProfile: (id: string) => void;
-  onUpdateQuotas: (dailyLimit: number, dailyNewQuota: number) => void;
+  onUpdateDailyCounts: (gameCount: number, dictationCount: number) => void;
   syncConfig: CloudSyncConfig | null;
   syncStatus: CloudSyncStatus;
   onOpenCloudSync: () => void;
@@ -53,13 +55,15 @@ export const ParentAnalytics: React.FC<ParentAnalyticsProps> = ({
   forecast,
   today,
   dayOffset,
+  dailyGameCount,
+  dailyDictationCount,
   onSimulateNextDay,
   onResetSimulatedDay,
   onSwitchProfile,
   onAddProfile,
   onEditProfile,
   onDeleteProfile,
-  onUpdateQuotas,
+  onUpdateDailyCounts,
   syncConfig,
   syncStatus,
   onOpenCloudSync,
@@ -593,37 +597,41 @@ export const ParentAnalytics: React.FC<ParentAnalyticsProps> = ({
           {/* 每日学习量控制 + 数据备份迁移 */}
           <div className="space-y-5">
             <div className="citrus-card p-5 space-y-3 bg-white">
-              <h3 className="font-black text-lg text-[#2D2A32]">🛡️ 每日任务量保护（防孩子抵触）</h3>
-              <div className="space-y-3 text-sm font-bold text-[#5C5464]">
+              <h3 className="font-black text-lg text-[#2D2A32]">🎯 每日题数自定义（两项独立 · 支持设为 0）</h3>
+              <div className="space-y-3.5 text-sm font-bold text-[#5C5464]">
                 <div>
                   <div className="flex justify-between mb-1">
-                    <span>每天总任务上限（错词+复习+新词）：</span>
-                    <span className="font-black text-[#D4560A]">{activeProfile.dailyLimit} 项</span>
+                    <span>🎮 孩子拼读闯关每日题数：</span>
+                    <span className="font-black text-[#D4560A]">
+                      {dailyGameCount === 0 ? '0 题（暂停）' : `${dailyGameCount} 题`}
+                    </span>
                   </div>
                   <input
-                    id="daily-limit-range"
-                    name="dailyLimit"
+                    id="daily-game-range"
+                    name="dailyGameCount"
                     type="range"
-                    min={8}
-                    max={24}
-                    value={activeProfile.dailyLimit}
-                    onChange={(e) => onUpdateQuotas(Number(e.target.value), activeProfile.dailyNewQuota)}
+                    min={0}
+                    max={40}
+                    value={dailyGameCount}
+                    onChange={(e) => onUpdateDailyCounts(Number(e.target.value), dailyDictationCount)}
                     className="w-full accent-[#FF832B]"
                   />
                 </div>
                 <div>
                   <div className="flex justify-between mb-1">
-                    <span>每天新学词句名额：</span>
-                    <span className="font-black text-[#20AD77]">{activeProfile.dailyNewQuota} 项</span>
+                    <span>📋 家长听写打卡每日题数：</span>
+                    <span className="font-black text-[#20AD77]">
+                      {dailyDictationCount === 0 ? '0 题（暂停）' : `${dailyDictationCount} 题`}
+                    </span>
                   </div>
                   <input
-                    id="daily-new-range"
-                    name="dailyNewQuota"
+                    id="daily-dictation-range"
+                    name="dailyDictationCount"
                     type="range"
-                    min={2}
-                    max={10}
-                    value={activeProfile.dailyNewQuota}
-                    onChange={(e) => onUpdateQuotas(activeProfile.dailyLimit, Number(e.target.value))}
+                    min={0}
+                    max={40}
+                    value={dailyDictationCount}
+                    onChange={(e) => onUpdateDailyCounts(dailyGameCount, Number(e.target.value))}
                     className="w-full accent-[#24B47E]"
                   />
                 </div>

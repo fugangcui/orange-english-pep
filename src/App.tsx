@@ -20,7 +20,7 @@ import {
   addDays,
   applyReviewRating,
   build7DayForecast,
-  buildDailyPlan,
+  buildTargetedPlan,
   computeRetentionAnalytics,
   createInitialProgress,
   getTodayStr,
@@ -307,18 +307,44 @@ export const App: React.FC = () => {
   const activeScopeLabel =
     activeProfile.activeUnitNumber > 0 ? `${activeBook.shortLabel} U${activeProfile.activeUnitNumber}` : `${activeBook.shortLabel} 全册`;
 
-  const dailyPlan = useMemo(
+  const dailyGameCount = activeProfile.dailyGameCount ?? activeProfile.dailyNewQuota ?? 8;
+  const dailyDictationCount = activeProfile.dailyDictationCount ?? activeProfile.dailyNewQuota ?? 8;
+
+  const gamePlan = useMemo(
     () =>
-      buildDailyPlan(
+      buildTargetedPlan(
         allItems,
         activeScopeItems,
         activeProfile.progress,
         today,
-        activeProfile.dailyLimit,
-        activeProfile.dailyNewQuota
+        dailyGameCount
       ),
-    [allItems, activeScopeItems, activeProfile.progress, today, activeProfile.dailyLimit, activeProfile.dailyNewQuota]
+    [allItems, activeScopeItems, activeProfile.progress, today, dailyGameCount]
   );
+
+  const dictationPlan = useMemo(
+    () =>
+      buildTargetedPlan(
+        allItems,
+        activeScopeItems,
+        activeProfile.progress,
+        today,
+        dailyDictationCount
+      ),
+    [allItems, activeScopeItems, activeProfile.progress, today, dailyDictationCount]
+  );
+
+  const handleUpdateDailyCounts = (nextGameCount: number, nextDictationCount: number) => {
+    const safeGame = Math.max(0, Math.min(40, Math.floor(nextGameCount)));
+    const safeDictation = Math.max(0, Math.min(40, Math.floor(nextDictationCount)));
+    updateProfile((p) => ({
+      ...p,
+      dailyGameCount: safeGame,
+      dailyDictationCount: safeDictation,
+      dailyNewQuota: Math.max(safeGame, safeDictation),
+      dailyLimit: Math.max(safeGame, safeDictation)
+    }));
+  };
 
   const forecast = useMemo(
     () => build7DayForecast(allItems, activeProfile.progress, today),
@@ -503,8 +529,7 @@ export const App: React.FC = () => {
   const navigateTab = (tab: NavTab) => {
     if (tab === 'home') setRoute({ name: 'home' });
     else if (tab === 'dictation') {
-      const list = dailyPlan.allQueue.length > 0 ? dailyPlan.allQueue : activeLearnableScopeItems.slice(0, 10);
-      setRoute({ name: 'dictation', items: list, key: Date.now() });
+      setRoute({ name: 'dictation', items: dictationPlan.allQueue, key: Date.now() });
     } else if (tab === 'library') setRoute({ name: 'library', tab: 'books' });
     else if (tab === 'orchard') setRoute({ name: 'orchard' });
     else setRoute({ name: 'analytics' });
@@ -545,6 +570,19 @@ export const App: React.FC = () => {
             settings: { ...prev.settings, soundEnabled: !prev.settings.soundEnabled }
           }))
         }
+        onToggleAutoPlayAudio={() =>
+          setState((prev) => ({
+            ...prev,
+            settings: {
+              ...prev.settings,
+              autoPlayAudio: !prev.settings.autoPlayAudio,
+              autoAudioMigratedV2: true
+            }
+          }))
+        }
+        dailyGameCount={dailyGameCount}
+        dailyDictationCount={dailyDictationCount}
+        onUpdateDailyCounts={handleUpdateDailyCounts}
         onOpenInstall={() => setShowInstall(true)}
       />
 
@@ -552,21 +590,25 @@ export const App: React.FC = () => {
         {route.name === 'home' && (
           <HomeHub
             profile={activeProfile}
-            plan={dailyPlan}
+            gamePlan={gamePlan}
+            dictationPlan={dictationPlan}
+            dailyGameCount={dailyGameCount}
+            dailyDictationCount={dailyDictationCount}
             totalUnfamiliar={unfamiliarItems.length}
+            onUpdateDailyCounts={handleUpdateDailyCounts}
             onCycleCat={handleCycleCat}
             onChangeUnit={handleChangeUnit}
             onStartGameDaily={() => {
               setRoute({
                 name: 'game',
                 title: '今日艾宾浩斯拼读闯关',
-                items: dailyPlan.allQueue,
+                items: gamePlan.allQueue,
                 key: Date.now()
               });
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             onStartParentDictation={() => {
-              setRoute({ name: 'dictation', items: dailyPlan.allQueue, key: Date.now() });
+              setRoute({ name: 'dictation', items: dictationPlan.allQueue, key: Date.now() });
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             onStartErrorRescue={() => {
@@ -617,6 +659,7 @@ export const App: React.FC = () => {
             scopeLabel={activeScopeLabel}
             progressMap={activeProfile.progress}
             today={today}
+            autoPlayAudio={state.settings.autoPlayAudio}
             onRateItem={handleRateItem}
             onToggleStar={handleToggleStar}
             onToggleExcluded={handleToggleExcluded}
@@ -681,19 +724,19 @@ export const App: React.FC = () => {
             profiles={state.profiles}
             activeProfile={activeProfile}
             allItems={allItems}
-            dailyItems={dailyPlan.allQueue.length > 0 ? dailyPlan.allQueue : activeLearnableScopeItems.slice(0, 10)}
+            dailyItems={dictationPlan.allQueue.length > 0 ? dictationPlan.allQueue : activeLearnableScopeItems.slice(0, 10)}
             forecast={forecast}
             today={today}
             dayOffset={dayOffset}
+            dailyGameCount={dailyGameCount}
+            dailyDictationCount={dailyDictationCount}
             onSimulateNextDay={() => setDayOffset((d) => d + 1)}
             onResetSimulatedDay={() => setDayOffset(0)}
             onSwitchProfile={handleSwitchProfile}
             onAddProfile={handleAddProfile}
             onEditProfile={handleEditProfile}
             onDeleteProfile={handleDeleteProfile}
-            onUpdateQuotas={(dailyLimit, dailyNewQuota) =>
-              updateProfile((p) => ({ ...p, dailyLimit, dailyNewQuota }))
-            }
+            onUpdateDailyCounts={handleUpdateDailyCounts}
             syncConfig={syncConfig}
             syncStatus={syncStatus}
             onOpenCloudSync={() => setShowCloudSync(true)}
