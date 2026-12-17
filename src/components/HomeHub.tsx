@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  Award,
   BarChart3,
   BookOpen,
   Calendar,
@@ -8,13 +7,15 @@ import {
   Flame,
   Gamepad2,
   Headphones,
+  Heart,
   Sparkles,
   Users
 } from 'lucide-react';
 import { getBookById, PEP_BOOKS } from '../data/books';
+import { CAT_BUDDIES, getCatBuddyById } from '../data/cats';
 import type { BookId, ChildProfile, DailyPlan } from '../types';
 import { sound } from '../utils/sound';
-import { OrangeMascot } from './OrangeMascot';
+import { CatBuddyCard } from './CatBuddyCard';
 
 interface HomeHubProps {
   profile: ChildProfile;
@@ -23,6 +24,8 @@ interface HomeHubProps {
   forecast: { date: string; dayLabel: string; count: number; errorCount: number }[];
   totalUnfamiliar: number;
   onOpenSwitcher: (tab: 'textbook' | 'profiles') => void;
+  onSelectCat: (catId: string) => void;
+  onCycleCat: () => void;
   onChangeBook: (bookId: Exclude<BookId, 'CUSTOM'>) => void;
   onChangeUnit: (unitNum: number) => void;
   onStartGameDaily: () => void;
@@ -40,6 +43,8 @@ export const HomeHub: React.FC<HomeHubProps> = ({
   forecast,
   totalUnfamiliar,
   onOpenSwitcher,
+  onSelectCat,
+  onCycleCat,
   onChangeBook,
   onChangeUnit,
   onStartGameDaily,
@@ -50,6 +55,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
   onOpenAnalytics
 }) => {
   const activeBook = getBookById(profile.activeBookId);
+  const activeCat = getCatBuddyById(profile.favoriteCatId);
   const doneToday = profile.completedDates.includes(plan.today);
   const starterBooks = PEP_BOOKS.filter((b) => b.grade <= 2);
   const pepBooks = PEP_BOOKS.filter((b) => b.grade >= 3);
@@ -60,13 +66,15 @@ export const HomeHub: React.FC<HomeHubProps> = ({
       <section className="citrus-card-soft px-3.5 py-3 sm:px-5 sm:py-3.5 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center justify-between sm:justify-start gap-2.5 min-w-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-10 h-10 rounded-2xl bg-[#FFF3D1] border-2 border-[#F5C656] flex items-center justify-center text-2xl shrink-0">
-              {profile.avatar}
-            </span>
+            <img
+              src={`${import.meta.env.BASE_URL}${activeCat.photo}`}
+              alt={activeCat.name}
+              className="w-11 h-11 rounded-2xl object-cover border-2 border-[#F0D6B4] shadow-xs shrink-0"
+            />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="font-black text-sm sm:text-base text-[#2D2A32] truncate">
-                  {profile.name}的英语本
+                  {profile.name}的小猫英语本
                 </span>
                 <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#FFF3D1] text-[#B86E00] text-[11px] font-black">
                   ⭐ {profile.stars}
@@ -104,16 +112,18 @@ export const HomeHub: React.FC<HomeHubProps> = ({
         </div>
       </section>
 
-      {/* 顶部小橘宝欢迎 + 艾宾浩斯今日任务卡 */}
-      <section className="citrus-card p-5 sm:p-6 bg-gradient-to-br from-[#FFFDF8] via-[#FFF4E0] to-[#FFE7C4] space-y-5">
+      {/* 顶部真实萌猫伴学 + 艾宾浩斯今日任务卡 */}
+      <section className="citrus-card p-5 sm:p-6 bg-gradient-to-br from-[#FFFDF9] via-[#FFF6EC] to-[#FFECF2] space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <OrangeMascot
+          <CatBuddyCard
+            catId={activeCat.id}
             mood={doneToday ? 'cheer' : plan.retryErrors.length > 0 ? 'listening' : 'happy'}
-            size={88}
+            size={96}
+            onSwitchCat={onCycleCat}
             message={
               plan.allQueue.length === 0
-                ? `耶！${profile.name}今天记忆曲线里的词句全都打卡完毕啦！可以去「词库与自然拼读」提前探索新单元，或者去果园看看新徽章！`
-                : `嗨，${profile.name}！小橘宝已经按记忆曲线排好今天的 ${plan.allQueue.length} 项轻量任务（约 ${plan.estimatedMinutes} 分钟），先消灭错词，再轻松记新词！`
+                ? `喵！${profile.name}今天记忆曲线里的词句全都打卡完毕啦！${activeCat.name}为你鼓掌，去「猫咖图鉴」换只小猫玩，或去「词库」提前预习新单元吧！`
+                : `喵～嗨，${profile.name}！今天由${activeCat.breedCn}「${activeCat.name}」陪你学习！按记忆曲线排好了 ${plan.allQueue.length} 项任务（约 ${plan.estimatedMinutes} 分钟），先消灭错词，再轻松记新词！`
             }
           />
 
@@ -143,6 +153,49 @@ export const HomeHub: React.FC<HomeHubProps> = ({
               <span>家长陪练：纸笔听写打卡</span>
             </button>
           </div>
+        </div>
+
+        {/* 首页萌猫快选小队（点任意一只真实小猫秒换陪读搭子！） */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          <span className="text-[11px] font-black text-[#8A7162] shrink-0">🐾 换只猫陪读：</span>
+          {CAT_BUDDIES.slice(0, 8).map((cat) => {
+            const isSel = cat.id === activeCat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => {
+                  sound.pop();
+                  onSelectCat(cat.id);
+                }}
+                className={`shrink-0 flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full border-2 transition-all ${
+                  isSel
+                    ? 'bg-white border-[#FF832B] shadow-xs scale-[1.03]'
+                    : 'bg-white/75 border-[#F0DEC7] hover:bg-white'
+                }`}
+                title={`${cat.breedCn} · ${cat.name}`}
+              >
+                <img
+                  src={`${import.meta.env.BASE_URL}${cat.photo}`}
+                  alt={cat.name}
+                  className="w-6 h-6 rounded-full object-cover"
+                />
+                <span className={`text-[11px] font-black ${isSel ? 'text-[#D4560A]' : 'text-[#5E534A]'}`}>
+                  {cat.breedCn}
+                </span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => {
+              sound.click();
+              onOpenOrchard();
+            }}
+            className="shrink-0 px-2.5 py-1.5 rounded-full bg-[#FFF0F4] border-2 border-[#F7C6D4] text-[11px] font-black text-[#A83254] hover:bg-[#FFE3EC]"
+          >
+            看全部 {CAT_BUDDIES.length} 只小猫 →
+          </button>
         </div>
 
         {/* 今日任务三项构成（对应截图第四点每日清单！） */}
@@ -297,10 +350,10 @@ export const HomeHub: React.FC<HomeHubProps> = ({
               sound.click();
               onOpenOrchard();
             }}
-            className="citrus-btn citrus-btn-honey px-3.5 py-1.5 rounded-xl font-black text-xs inline-flex items-center gap-1"
+            className="citrus-btn bg-[#FFF0F4] border-2 border-[#F7C6D4] text-[#A83254] px-3.5 py-1.5 rounded-xl font-black text-xs inline-flex items-center gap-1.5"
           >
-            <Award className="w-4 h-4" />
-            <span>果园徽章 ({profile.unlockedBadges.length})</span>
+            <Heart className="w-4 h-4 fill-current" />
+            <span>小猫图鉴 ({CAT_BUDDIES.length}只 · 成就{profile.unlockedBadges.length})</span>
           </button>
         </div>
 

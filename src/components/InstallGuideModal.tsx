@@ -27,7 +27,7 @@ export const InstallGuideModal: React.FC<{ onClose: () => void }> = ({ onClose }
           <div className="flex items-center gap-3">
             <img
               src={`${import.meta.env.BASE_URL}apple-touch-icon.png`}
-              alt="橙汁英语本"
+              alt="喵喵英语本"
               className="w-12 h-12 rounded-2xl shadow-sm"
             />
             <div>
@@ -48,7 +48,7 @@ export const InstallGuideModal: React.FC<{ onClose: () => void }> = ({ onClose }
           <ol className="space-y-1 text-xs sm:text-sm font-bold text-[#2D3E50]">
             <li>1. 用 Safari 打开本网址。</li>
             <li>2. 点浏览器底部（iPad 右上角）的 <strong>分享按钮 ⬆️</strong>。</li>
-            <li>3. 点击 <strong>「添加到主屏幕」→「添加」</strong>，桌面即出现 🍊 小橘宝图标！</li>
+            <li>3. 点击 <strong>「添加到主屏幕」→「添加」</strong>，桌面即出现 🐱 萌猫英语图标！</li>
           </ol>
         </div>
 

@@ -220,12 +220,12 @@ export const PHONICS_RULES: PhonicsRule[] = [
 ];
 
 export const ORCHARD_BADGES: OrchardBadge[] = [
-  { id: 'badge-welcome', name: '小橘宝启程', emoji: '🍊', desc: '欢迎来到橙汁英语乐园，戴上耳机出发啦！', conditionText: '初始解锁', bgColor: '#FFE8D2' },
-  { id: 'badge-first-session', name: '首次打卡星', emoji: '⭐', desc: '完成了第一次英语学习或听写打卡！', conditionText: '累计学习 ≥ 5 词', bgColor: '#FFF3C4' },
-  { id: 'badge-phonics-master', name: '自然拼读小达人', emoji: '🎧', desc: '掌握 15 个以上词句，拼读拆音越来越溜！', conditionText: '掌握 ≥ 15 项', bgColor: '#DDF7EC' },
-  { id: 'badge-error-slayer', name: '错词克星', emoji: '⚔️', desc: '把之前写错的词隔天独立写对了，真厉害！', conditionText: '隔天攻克 ≥ 3 个历史错词', bgColor: '#FFE0EA' },
-  { id: 'badge-streak-3', name: '坚持 3 天芽', emoji: '🌱', desc: '连续 3 天按记忆曲线打卡，大脑记忆力大涨！', conditionText: '累计打卡 ≥ 3 天', bgColor: '#E1F7E7' },
-  { id: 'badge-streak-7', name: '七日黄金橘', emoji: '🏆', desc: '完成了 7 天记忆曲线大循环，真正记牢啦！', conditionText: '累计打卡 ≥ 7 天', bgColor: '#FFEAC2' },
-  { id: 'badge-star-50', name: '果园摘星手', emoji: '🌟', desc: '一共收集了 50 颗英语智慧星！', conditionText: '智慧星 ≥ 50', bgColor: '#EFE6FF' },
-  { id: 'badge-custom-pro', name: '老师重点通', emoji: '📌', desc: '导入或标星了老师布置的专属重点词句！', conditionText: '添加自定义词句或标星', bgColor: '#DFF0FF' }
+  { id: 'badge-welcome', name: '小猫书桌启程', emoji: '🐱', desc: '欢迎来到喵喵英语乐园，和小猫搭子一起出发啦！', conditionText: '初始解锁', bgColor: '#FFE8D2' },
+  { id: 'badge-first-session', name: '首次喵喵打卡', emoji: '⭐', desc: '完成了第一次英语闯关或家长听写打卡！', conditionText: '累计学习 ≥ 5 词', bgColor: '#FFF3C4' },
+  { id: 'badge-phonics-master', name: '拼读小猫达人', emoji: '🎧', desc: '掌握 15 个以上词句，自然拼读拆音越来越溜！', conditionText: '掌握 ≥ 15 项', bgColor: '#DDF7EC' },
+  { id: 'badge-error-slayer', name: '错词击掌克星', emoji: '🐾', desc: '把之前写错的词隔天独立写对了，和小老虎击个掌！', conditionText: '隔天攻克 ≥ 3 个历史错词', bgColor: '#FFE0EA' },
+  { id: 'badge-streak-3', name: '三日暖窝小猫', emoji: '🌿', desc: '坚持 3 天按记忆曲线打卡，小脑袋越背越灵光！', conditionText: '累计打卡 ≥ 3 天', bgColor: '#E1F7E7' },
+  { id: 'badge-streak-7', name: '七日布偶皇冠', emoji: '🏆', desc: '完成了 7 天记忆曲线大循环，单词真正记牢啦！', conditionText: '累计打卡 ≥ 7 天', bgColor: '#FFEAC2' },
+  { id: 'badge-star-50', name: '小鱼干摘星手', emoji: '🐟', desc: '一共收集了 50 颗英语智慧星，小猫们都在给你鼓掌！', conditionText: '智慧星 ≥ 50', bgColor: '#EFE6FF' },
+  { id: 'badge-custom-pro', name: '老师重点小助手', emoji: '📌', desc: '导入或标星了老师布置的专属重点词句！', conditionText: '添加自定义词句或标星', bgColor: '#DFF0FF' }
 ];

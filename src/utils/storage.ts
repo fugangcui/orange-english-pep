@@ -17,14 +17,16 @@ export const DEFAULT_SETTINGS: AppSettings = {
 };
 
 export function createProfile(
-  name = '橙汁',
-  avatar = '🍊',
-  activeBookId: Exclude<BookId, 'CUSTOM'> = '3A'
+  name = '小喵',
+  avatar = '🐱',
+  activeBookId: Exclude<BookId, 'CUSTOM'> = '3A',
+  favoriteCatId = 'orange-kitten'
 ): ChildProfile {
   return {
     id: `kid-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     name,
     avatar,
+    favoriteCatId,
     activeBookId,
     activeUnitNumber: 0,
     dailyLimit: 14,
@@ -52,7 +54,13 @@ export function loadState(): PersistedState {
     }
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
     const profiles =
-      Array.isArray(parsed.profiles) && parsed.profiles.length > 0 ? parsed.profiles : [createProfile()];
+      Array.isArray(parsed.profiles) && parsed.profiles.length > 0
+        ? parsed.profiles.map((p) => ({
+            ...p,
+            avatar: p.avatar === '🍊' ? '🐱' : p.avatar,
+            favoriteCatId: p.favoriteCatId ?? 'orange-kitten'
+          }))
+        : [createProfile()];
     const activeProfileId =
       parsed.activeProfileId && profiles.some((p) => p.id === parsed.activeProfileId)
         ? parsed.activeProfileId

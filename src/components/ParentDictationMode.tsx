@@ -11,14 +11,16 @@ import {
   Turtle,
   Volume2
 } from 'lucide-react';
+import { getCatBuddyById } from '../data/cats';
 import { ERROR_REASON_LABELS, type ErrorReason, type ReviewRating, type SRSProgress, type StudyItem } from '../types';
 import { englishSpeech } from '../utils/englishSpeech';
 import { sound } from '../utils/sound';
-import { OrangeMascot } from './OrangeMascot';
+import { CatBuddyCard } from './CatBuddyCard';
 import { PhonicsWordView } from './PhonicsWordView';
 
 interface ParentDictationModeProps {
   childName: string;
+  catId?: string;
   items: StudyItem[];
   progressMap: Record<string, SRSProgress>;
   today: string;
@@ -36,6 +38,7 @@ type DictationStyle = 'en-audio' | 'cn-prompt' | 'recite';
 
 export const ParentDictationMode: React.FC<ParentDictationModeProps> = ({
   childName,
+  catId,
   items,
   progressMap,
   today,
@@ -80,10 +83,12 @@ export const ParentDictationMode: React.FC<ParentDictationModeProps> = ({
     return () => window.clearInterval(timer);
   }, [autoPlayLoop, current, style, done]);
 
+  const activeCat = getCatBuddyById(catId);
+
   if (!current) {
     return (
       <div className="max-w-xl mx-auto px-4 py-12 text-center space-y-4">
-        <OrangeMascot mood="happy" size={96} />
+        <CatBuddyCard catId={activeCat.id} mood="happy" size={100} />
         <h2 className="text-2xl font-black">当前没有待听写的词句啦！</h2>
         <button onClick={onExit} className="citrus-btn citrus-btn-orange px-6 py-3 rounded-2xl font-black">
           返回今日乐园
@@ -147,9 +152,9 @@ export const ParentDictationMode: React.FC<ParentDictationModeProps> = ({
       <div className="max-w-xl mx-auto px-4 py-8">
         <div className="citrus-card p-6 sm:p-8 text-center space-y-5 bg-gradient-to-b from-[#FFFDF8] to-[#E8FBF2] animate-pop">
           <div className="flex justify-center">
-            <OrangeMascot mood="cheer" size={104} />
+            <CatBuddyCard catId="bengal-highfive" mood="cheer" size={112} />
           </div>
-          <h2 className="text-2xl sm:text-3xl font-black text-[#126142]">🎉 亲子听写打卡完成！</h2>
+          <h2 className="text-2xl sm:text-3xl font-black text-[#126142]">🐾 亲子听写打卡完成！</h2>
           <p className="text-sm font-bold text-[#5A5463]">
             爸爸/妈妈陪 {childName} 完成了本轮全部听写与记忆曲线标注！
           </p>
@@ -219,19 +224,19 @@ export const ParentDictationMode: React.FC<ParentDictationModeProps> = ({
         </div>
       </div>
 
-      {/* 复刻并升级截图里的极简「橙汁的英语本」家长听写主卡 */}
+      {/* 极简「小猫英语本」家长听写主卡 */}
       <div className="citrus-card p-5 sm:p-7 bg-white space-y-5">
         {/* 进度条 & 头部 */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <img
-                src={`${import.meta.env.BASE_URL}apple-touch-icon.png`}
-                alt="小橘宝"
-                className="w-8 h-8 rounded-xl"
+                src={`${import.meta.env.BASE_URL}${activeCat.photo}`}
+                alt={activeCat.name}
+                className="w-10 h-10 rounded-2xl object-cover border-2 border-[#EEDBC2]"
               />
               <div>
-                <div className="font-black text-sm text-[#2D2A32]">{childName}的英语本 · 家长陪练</div>
+                <div className="font-black text-sm text-[#2D2A32]">{childName}的小猫英语本 · 家长陪练</div>
                 <div className="text-[11px] font-bold text-[#8A7E72]">
                   {current.kind === 'word' ? '单词听写' : current.kind === 'phrase' ? '短语听写' : '句子背诵/默写'} · 第{' '}
                   {idx + 1} / {deck.length} 项

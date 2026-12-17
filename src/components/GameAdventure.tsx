@@ -10,16 +10,18 @@ import {
   Turtle,
   Volume2
 } from 'lucide-react';
+import { CAT_BUDDIES } from '../data/cats';
 import type { ErrorReason, ReviewRating, SRSProgress, StudyItem } from '../types';
 import { englishSpeech } from '../utils/englishSpeech';
 import { diffSpelling, guessErrorReason, normalizeEnglish } from '../utils/phonics';
 import { sound } from '../utils/sound';
-import { OrangeMascot } from './OrangeMascot';
+import { CatBuddyCard } from './CatBuddyCard';
 import { PhonicsWordView } from './PhonicsWordView';
 import { TouchAlphaPad } from './TouchAlphaPad';
 
 interface GameAdventureProps {
   title: string;
+  catId?: string;
   items: StudyItem[];
   progressMap: Record<string, SRSProgress>;
   autoPlayAudio: boolean;
@@ -60,6 +62,7 @@ const GRAMMAR_DISTRACTORS: Record<string, string[]> = {
 
 export const GameAdventure: React.FC<GameAdventureProps> = ({
   title,
+  catId,
   items,
   progressMap,
   autoPlayAudio,
@@ -130,7 +133,7 @@ export const GameAdventure: React.FC<GameAdventureProps> = ({
   if (!current) {
     return (
       <div className="max-w-xl mx-auto px-4 py-12 text-center space-y-4">
-        <OrangeMascot mood="happy" size={96} />
+        <CatBuddyCard catId={catId} mood="happy" size={100} />
         <h2 className="text-2xl font-black">当前队列没有待练词句哦！</h2>
         <button onClick={onExit} className="citrus-btn citrus-btn-orange px-6 py-3 rounded-2xl font-black">
           返回今日乐园
@@ -237,12 +240,12 @@ export const GameAdventure: React.FC<GameAdventureProps> = ({
     const retryCount = retryIds.size;
     return (
       <div className="max-w-2xl mx-auto px-4 py-8">
-        <div className="citrus-card p-6 sm:p-8 text-center space-y-5 bg-gradient-to-b from-[#FFFDF8] to-[#FFF2DB] animate-pop">
+        <div className="citrus-card p-6 sm:p-8 text-center space-y-5 bg-gradient-to-b from-[#FFFDF9] to-[#FFF0F4] animate-pop">
           <div className="flex justify-center">
-            <OrangeMascot mood="cheer" size={110} />
+            <CatBuddyCard catId="calico-duo" mood="cheer" size={118} />
           </div>
           <div>
-            <h2 className="text-3xl font-black text-[#D4560A]">🎉 今日闯关大胜利！</h2>
+            <h2 className="text-3xl font-black text-[#D4560A]">🐾 今日小猫闯关大胜利！</h2>
             <p className="text-sm sm:text-base font-bold text-[#635D6B] mt-1">
               一共完成 {items.length} 项词句闯关，其中一次独立过关 {conqueredCount} 项！
             </p>
@@ -278,6 +281,7 @@ export const GameAdventure: React.FC<GameAdventureProps> = ({
   }
 
   const isMonsterRetry = idx >= items.length;
+  const roundCat = CAT_BUDDIES[idx % CAT_BUDDIES.length];
   const skeletonMask =
     current.kind === 'word'
       ? current.chunks.map((c) => '_'.repeat(c.length)).join(' · ')
@@ -322,10 +326,17 @@ export const GameAdventure: React.FC<GameAdventureProps> = ({
         {/* ================= 阶段 A：自然拼读音形快闪学习 ================= */}
         {phase === 'learn' ? (
           <div className="space-y-5 animate-pop">
-            <div className="flex items-center justify-between">
-              <span className="px-3 py-1 rounded-full bg-[#FFF3D1] text-[#8A5000] font-black text-xs">
-                ✨ 先听音节再记词 · 自然拼读识记
-              </span>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <img
+                  src={`${import.meta.env.BASE_URL}${roundCat.photo}`}
+                  alt={roundCat.name}
+                  className="w-9 h-9 rounded-full object-cover border-2 border-[#F0D9B5] shadow-xs"
+                />
+                <span className="px-3 py-1 rounded-full bg-[#FFF3D1] text-[#8A5000] font-black text-xs">
+                  🐾 {roundCat.breedCn}「{roundCat.name}」陪你听音识词
+                </span>
+              </div>
               <span className="text-xs font-bold text-[#8A7E72]">
                 {current.kind === 'word' ? '单词' : current.kind === 'phrase' ? '固定短语' : '重点句子'}
               </span>
@@ -537,7 +548,7 @@ export const GameAdventure: React.FC<GameAdventureProps> = ({
             {resultState === 'wrong' && (
               <div className="rounded-2xl bg-[#FFF2F3] border-2 border-[#FFC4CA] p-4 space-y-2.5 animate-wiggle">
                 <div className="flex items-center gap-3">
-                  <OrangeMascot mood="encourage" size={56} />
+                  <CatBuddyCard catId="fluffy-grey" mood="encourage" size={68} showNameTag={false} />
                   <div className="space-y-1">
                     <div className="font-black text-sm sm:text-base text-[#B82535]">
                       差一点点哦！已放入今日错词回炉罐，明天曲线也会再巩固一次！
@@ -569,10 +580,17 @@ export const GameAdventure: React.FC<GameAdventureProps> = ({
             {resultState === 'correct' && (
               <div className="rounded-2xl bg-[#E8FBF2] border-2 border-[#24B47E] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 animate-pop">
                 <div className="flex items-center gap-3">
-                  <CheckCircle2 className="w-8 h-8 text-[#20AD77] shrink-0" />
+                  <img
+                    src={`${import.meta.env.BASE_URL}cats/bengal-highfive.jpg`}
+                    alt="击掌小猫"
+                    className="w-12 h-12 rounded-2xl object-cover border-2 border-white shadow-sm shrink-0"
+                  />
                   <div>
-                    <div className="font-black text-lg text-[#126142]">
-                      {hadWrongOnThisRound ? '订正成功！明天我们再来复检一次哦！' : '太棒啦！拼得又快又准！'}
+                    <div className="font-black text-lg text-[#126142] flex items-center gap-1.5">
+                      <CheckCircle2 className="w-5 h-5 text-[#20AD77] shrink-0" />
+                      <span>
+                        {hadWrongOnThisRound ? '订正成功！小猫和你击掌，明天再来复检！' : '太棒啦！小老虎伸爪和你击个掌！'}
+                      </span>
                     </div>
                     <div className="text-sm font-black text-[#2D2A32]">
                       {current.english} <span className="font-bold text-[#5C5464]">· {current.chinese}</span>

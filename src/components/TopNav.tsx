@@ -1,6 +1,7 @@
 import React from 'react';
 import { BookOpen, ChevronDown, Home, Smartphone, Sparkles, Turtle, Volume2, VolumeX } from 'lucide-react';
 import { getBookById } from '../data/books';
+import { getCatBuddyById } from '../data/cats';
 import type { AppSettings, ChildProfile } from '../types';
 import { sound } from '../utils/sound';
 
@@ -32,6 +33,7 @@ export const TopNav: React.FC<TopNavProps> = ({
   onOpenAnalytics
 }) => {
   const activeBook = getBookById(profile.activeBookId);
+  const activeCat = getCatBuddyById(profile.favoriteCatId);
 
   return (
     <header className="no-print sticky top-0 z-40 bg-[#FFFBF4]/95 backdrop-blur-md border-b-2 border-[#F2E3CE] safe-top">
@@ -52,9 +54,9 @@ export const TopNav: React.FC<TopNavProps> = ({
             </button>
           ) : (
             <img
-              src={`${import.meta.env.BASE_URL}apple-touch-icon.png`}
-              alt="橙汁英语本"
-              className="hidden sm:block w-9 h-9 rounded-xl shadow-sm shrink-0"
+              src={`${import.meta.env.BASE_URL}${activeCat.photo}`}
+              alt={`${activeCat.breedCn} ${activeCat.name}`}
+              className="hidden sm:block w-9 h-9 rounded-xl object-cover border-2 border-[#EEDBC2] shadow-sm shrink-0"
             />
           )}
 
@@ -64,10 +66,14 @@ export const TopNav: React.FC<TopNavProps> = ({
               sound.pop();
               onOpenSwitcher('profiles');
             }}
-            className="citrus-btn bg-[#FFF3D1] border-2 border-[#F5C656] px-2 sm:px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm text-[#6E4400] inline-flex items-center gap-1 min-w-0 max-w-[125px] sm:max-w-[170px]"
+            className="citrus-btn bg-[#FFF3D1] border-2 border-[#F5C656] px-2 sm:px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm text-[#6E4400] inline-flex items-center gap-1.5 min-w-0 max-w-[125px] sm:max-w-[175px]"
             title="切换使用人或添加新孩子档案"
           >
-            <span className="shrink-0">{profile.avatar}</span>
+            <img
+              src={`${import.meta.env.BASE_URL}${activeCat.photo}`}
+              alt={activeCat.name}
+              className="w-5 h-5 rounded-full object-cover border border-[#E5B84B] shrink-0"
+            />
             <span className="truncate">{profile.name}</span>
             {profileCount > 1 && (
               <span className="hidden md:inline text-[10px] bg-white/80 px-1.5 py-0.5 rounded-full text-[#B86E00] shrink-0">

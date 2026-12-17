@@ -16,9 +16,9 @@
     font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", ui-rounded, system-ui, -apple-system, sans-serif;
     background-color: var(--paper-bg);
     background-image:
-      radial-gradient(circle at 10% 15%, rgba(255, 169, 77, 0.14) 0, transparent 30%),
-      radial-gradient(circle at 90% 12%, rgba(36, 180, 126, 0.10) 0, transparent 26%),
-      radial-gradient(circle at 50% 92%, rgba(255, 183, 3, 0.10) 0, transparent 32%);
+      radial-gradient(circle at 10% 15%, rgba(244, 162, 110, 0.13) 0, transparent 30%),
+      radial-gradient(circle at 90% 12%, rgba(244, 152, 178, 0.12) 0, transparent 28%),
+      radial-gradient(circle at 50% 92%, rgba(53, 203, 146, 0.09) 0, transparent 32%);
     background-attachment: fixed;
     color: var(--ink-main);
     -webkit-tap-highlight-color: transparent;

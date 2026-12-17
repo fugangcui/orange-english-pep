@@ -1,11 +1,23 @@
-const CACHE_NAME = 'orange-english-pep-v1';
+const CACHE_NAME = 'meow-english-pep-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
-  './apple-touch-icon.png'
+  './apple-touch-icon.png',
+  './cats/orange-kitten.jpg',
+  './cats/ragdoll.jpg',
+  './cats/british-blue.jpg',
+  './cats/siamese.jpg',
+  './cats/cow-kitten.jpg',
+  './cats/fluffy-grey.jpg',
+  './cats/bengal-highfive.jpg',
+  './cats/fold-kitten.jpg',
+  './cats/leaf-kitten.jpg',
+  './cats/cream-blue.jpg',
+  './cats/tabby-tiny.jpg',
+  './cats/calico-duo.jpg'
 ];
 
 self.addEventListener('install', (event) => {

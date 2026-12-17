@@ -4,7 +4,7 @@ import { getBookById, PEP_BOOKS } from '../data/books';
 import type { BookId, ChildProfile } from '../types';
 import { sound } from '../utils/sound';
 
-const AVATARS = ['🍊', '🦊', '🐼', '🐰', '🦁', '🍓', '🐶', '🦄', '🦖', '🐱'];
+const AVATARS = ['🐱', '🐈', '🐈‍⬛', '🐾', '🦊', '🐼', '🐰', '🐶', '🦄', '🦁'];
 
 interface ProfileTextbookModalProps {
   initialTab: 'textbook' | 'profiles';
@@ -33,11 +33,11 @@ export const ProfileTextbookModal: React.FC<ProfileTextbookModalProps> = ({
 }) => {
   const [tab, setTab] = useState<'textbook' | 'profiles'>(initialTab);
   const [newName, setNewName] = useState('');
-  const [newAvatar, setNewAvatar] = useState('🦊');
+  const [newAvatar, setNewAvatar] = useState('🐱');
   const [newBookId, setNewBookId] = useState<Exclude<BookId, 'CUSTOM'>>(activeProfile.activeBookId);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
-  const [editAvatar, setEditAvatar] = useState('🍊');
+  const [editAvatar, setEditAvatar] = useState('🐱');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 

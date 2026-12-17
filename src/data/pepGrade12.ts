@@ -79,7 +79,7 @@ export const PEP_GRADE_1_2: StudyItem[] = [
     id: '1A-6-2', bookId: '1A', unitNumber: 6, kind: 'word',
     english: 'orange', chinese: '橙子', ipa: '/ˈɒrɪndʒ/',
     chunks: ['or', 'ange'], phonicsPattern: 'ge /dʒ/',
-    phonicsTip: 'or + ange，小橘宝的名字就是 orange！'
+    phonicsTip: 'or + ange，小橘猫的颜色就是 orange！'
   },
   {
     id: '1A-6-3', bookId: '1A', unitNumber: 6, kind: 'sentence',

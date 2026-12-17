@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { getNextCatBuddy } from './data/cats';
 import { getAllItems, getItemsForScope } from './data/curriculumIndex';
 import type { BookId, ChildProfile, ErrorReason, ReviewRating, StudyItem } from './types';
 import { englishSpeech } from './utils/englishSpeech';
@@ -13,11 +14,11 @@ import {
   getTodayStr
 } from './utils/srs';
 import { createProfile, loadState, saveState, type PersistedState } from './utils/storage';
+import { CatCafeGallery } from './components/CatCafeGallery';
 import { GameAdventure } from './components/GameAdventure';
 import { HomeHub } from './components/HomeHub';
 import { InstallGuideModal } from './components/InstallGuideModal';
 import { MobileBottomNav, type NavTab } from './components/MobileBottomNav';
-import { OrchardGallery } from './components/OrchardGallery';
 import { ParentAnalytics } from './components/ParentAnalytics';
 import { ParentDictationMode } from './components/ParentDictationMode';
 import { ProfileTextbookModal } from './components/ProfileTextbookModal';
@@ -221,6 +222,14 @@ export const App: React.FC = () => {
     updateProfile((p) => ({ ...p, activeUnitNumber: unitNum }));
   };
 
+  const handleSelectCat = (catId: string) => {
+    updateProfile((p) => ({ ...p, favoriteCatId: catId }));
+  };
+
+  const handleCycleCat = () => {
+    updateProfile((p) => ({ ...p, favoriteCatId: getNextCatBuddy(p.favoriteCatId).id }));
+  };
+
   const navigateTab = (tab: NavTab) => {
     if (tab === 'home') setRoute({ name: 'home' });
     else if (tab === 'dictation') {
@@ -277,6 +286,8 @@ export const App: React.FC = () => {
             forecast={forecast}
             totalUnfamiliar={unfamiliarItems.length}
             onOpenSwitcher={(tab) => setSwitcherTab(tab)}
+            onSelectCat={handleSelectCat}
+            onCycleCat={handleCycleCat}
             onChangeBook={handleChangeBook}
             onChangeUnit={handleChangeUnit}
             onStartGameDaily={() => {
@@ -320,6 +331,7 @@ export const App: React.FC = () => {
           <GameAdventure
             key={route.key}
             title={route.title}
+            catId={activeProfile.favoriteCatId}
             items={route.items}
             progressMap={activeProfile.progress}
             autoPlayAudio={state.settings.autoPlayAudio}
@@ -333,6 +345,7 @@ export const App: React.FC = () => {
           <ParentDictationMode
             key={route.key}
             childName={activeProfile.name}
+            catId={activeProfile.favoriteCatId}
             items={route.items}
             progressMap={activeProfile.progress}
             today={today}
@@ -385,7 +398,11 @@ export const App: React.FC = () => {
         )}
 
         {route.name === 'orchard' && (
-          <OrchardGallery profile={activeProfile} onBack={() => setRoute({ name: 'home' })} />
+          <CatCafeGallery
+            profile={activeProfile}
+            onSelectCat={handleSelectCat}
+            onBack={() => setRoute({ name: 'home' })}
+          />
         )}
 
         {route.name === 'analytics' && (
@@ -417,7 +434,7 @@ export const App: React.FC = () => {
       </main>
 
       <footer className="no-print hidden md:block text-center py-4 text-xs font-bold text-[#9C9184] border-t border-[#F1E5D4] bg-[#FFFBF4]/80">
-        🍊 橙汁英语乐园 · 人教版小学英语 1~6 年级（新起点 + PEP 全 12 册）自然拼读与艾宾浩斯记忆曲线伴学
+        🐾 喵喵英语乐园 · 12只真实萌猫伴学 · 人教版小学英语 1~6 年级（新起点 + PEP 全 12 册）自然拼读与艾宾浩斯记忆曲线
       </footer>
 
       {route.name !== 'game' && (

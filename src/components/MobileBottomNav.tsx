@@ -1,5 +1,5 @@
 import React from 'react';
-import { Award, BarChart3, BookOpen, ClipboardCheck, Home } from 'lucide-react';
+import { BarChart3, BookOpen, ClipboardCheck, Heart, Home } from 'lucide-react';
 import { sound } from '../utils/sound';
 
 export type NavTab = 'home' | 'dictation' | 'library' | 'orchard' | 'analytics';
@@ -13,7 +13,7 @@ const TABS: { key: NavTab; label: string; icon: React.ComponentType<{ className?
   { key: 'home', label: '今日', icon: Home },
   { key: 'dictation', label: '听写卡', icon: ClipboardCheck },
   { key: 'library', label: '词库拼读', icon: BookOpen },
-  { key: 'orchard', label: '果园', icon: Award },
+  { key: 'orchard', label: '猫咖', icon: Heart },
   { key: 'analytics', label: '学情', icon: BarChart3 }
 ];
 

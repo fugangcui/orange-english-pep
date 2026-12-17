@@ -36,7 +36,7 @@ interface ParentAnalyticsProps {
   onBack: () => void;
 }
 
-const AVATARS = ['🍊', '🦊', '🐼', '🐰', '🦁', '🍓', '🐶', '🦄'];
+const AVATARS = ['🐱', '🐈', '🐈‍⬛', '🐾', '🦊', '🐼', '🐰', '🐶'];
 
 export const ParentAnalytics: React.FC<ParentAnalyticsProps> = ({
   profiles,
@@ -61,7 +61,7 @@ export const ParentAnalytics: React.FC<ParentAnalyticsProps> = ({
   const [printSource, setPrintSource] = useState<'daily' | 'errors'>('daily');
   const [showPhonicsHintOnSheet, setShowPhonicsHintOnSheet] = useState(true);
   const [newName, setNewName] = useState('');
-  const [newAvatar, setNewAvatar] = useState('🦊');
+  const [newAvatar, setNewAvatar] = useState('🐱');
   const [newBookId, setNewBookId] = useState<Exclude<BookId, 'CUSTOM'>>(activeProfile.activeBookId);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
@@ -331,7 +331,7 @@ export const ParentAnalytics: React.FC<ParentAnalyticsProps> = ({
             <div className="border-b-2 border-[#2D2A32] pb-3 flex flex-wrap items-end justify-between gap-2">
               <div>
                 <h1 className="text-2xl font-black text-[#2D2A32]">
-                  🍊 {activeProfile.name}的英语本 · A4 四线三格纸面听写单
+                  🐱 {activeProfile.name}的小猫英语本 · A4 四线三格纸面听写单
                 </h1>
                 <p className="text-xs font-bold text-[#635D6B] mt-0.5">
                   日期：{today} · 默写完毕对照底部自然拼读答案自查，红灯错词请回到 App 标「不熟」自动安排明天复习！

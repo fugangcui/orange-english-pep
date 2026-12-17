@@ -130,6 +130,7 @@ export interface ChildProfile {
   id: string;
   name: string;
   avatar: string;
+  favoriteCatId?: string;
   activeBookId: Exclude<BookId, 'CUSTOM'>;
   activeUnitNumber: number; // 0 = all units in book, 1..6 = focus unit
   dailyLimit: number; // default 14 items (~15 mins)
